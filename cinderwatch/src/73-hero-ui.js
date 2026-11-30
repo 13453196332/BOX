@@ -1,4 +1,5 @@
 
+const heroDock = document.getElementById('hero-dock');
 const heroPanel = document.getElementById('hero-panel');
 const heroStatus = document.getElementById('hero-status');
 const heroPickVector = new THREE.Vector3();
@@ -66,21 +67,30 @@ for (const [key, id] of Object.entries(heroKeys)) {
   heroPanel.append(button);
   heroButtons[id] = { button, name, skill, state };
 }
-const moveLiButton = document.createElement('button');
-moveLiButton.type = 'button';
-moveLiButton.className = 'hero-move';
-moveLiButton.setAttribute('aria-label', '调防');
-moveLiButton.title = '李彦仙调防 · 8';
-const moveLiLabel = heroPixelLabel('hero-name');
-moveLiButton.append(moveLiLabel);
-moveLiButton.addEventListener('click', selectLiPost);
-heroPanel.append(moveLiButton);
+const heroPostKeys = { '8': 'li', '9': 'yue', j: 'zhang' };
+const heroPostLabels = { li: '彦仙调防', yue: '岳飞调防', zhang: '张荣调防' };
+const heroPostButtons = {};
+for (const [key, id] of Object.entries(heroPostKeys)) {
+  const button = document.createElement('button');
+  const name = HERO_INFO[id].name;
+  button.type = 'button';
+  button.className = 'hero-move';
+  button.hidden = true;
+  button.setAttribute('aria-label', `${name}调防`);
+  button.title = `${name}调防 · ${key.toUpperCase()}`;
+  const label = heroPixelLabel('hero-name');
+  button.append(label);
+  button.addEventListener('click', () => selectHeroPost(id));
+  heroPanel.append(button);
+  heroPostButtons[id] = { button, label };
+}
 
-function selectLiPost() {
-  if (G.phase !== 'play' || G.paused || !HERO.recruited.has('li') || HERO.units.li?.retreat) return false;
+function selectHeroPost(id) {
+  if (G.phase !== 'play' || G.paused || !HERO.recruited.has(id) || HERO.units[id]?.retreat) return false;
   UI.closeMenu();
-  HERO.aim = HERO.aim === 'post' ? null : 'post';
-  heroNote(HERO.aim ? '点选主路上的驻守位置。' : '已取消调防');
+  const order = `post-${id}`;
+  HERO.aim = HERO.aim === order ? null : order;
+  heroNote(HERO.aim ? `${HERO_INFO[id].name}调防 · 点选主路上的驻守位置` : '已取消调防');
   return true;
 }
 
@@ -103,6 +113,7 @@ function updateHeroPanel() {
     if (!recruited) { label = '招募'; color = '#eec379'; }
     else if (unit.retreat) { label = '下波归队'; color = '#e7a48c'; }
     else if (aiming) { label = '选敌'; color = '#ffe0a8'; }
+    else if (unit.destination) { label = '调防中'; color = '#ffe0a8'; }
     else if (unit.active > 0) { label = `${Math.ceil(unit.active)}秒生效`; color = '#eec379'; }
     else if (unit.cd > 0) { label = `${Math.ceil(unit.cd)}秒冷却`; color = '#baa894'; }
     drawHeroLabel(name, info.name, '#ffdfaa');
@@ -111,11 +122,13 @@ function updateHeroPanel() {
     const accessibleLabel = `${info.name} · ${info.skill} · ${label}`;
     if (button.getAttribute('aria-label') !== accessibleLabel) button.setAttribute('aria-label', accessibleLabel);
   }
-  drawHeroLabel(moveLiLabel, '调防', '#ffdfaa');
-  moveLiButton.hidden = !HERO.recruited.has('li');
-  moveLiButton.disabled = G.paused || HERO.units.li.retreat;
-  moveLiButton.setAttribute('aria-pressed', String(HERO.aim === 'post'));
-  heroStatus.hidden = !HERO.aim && G.t >= HERO.noteUntil;
+  for (const [id, { button, label }] of Object.entries(heroPostButtons)) {
+    button.hidden = !HERO.recruited.has(id);
+    if (button.hidden) continue;
+    button.disabled = G.paused || HERO.units[id].retreat;
+    button.setAttribute('aria-pressed', String(HERO.aim === `post-${id}`));
+    drawHeroLabel(label, heroPostLabels[id], '#ffdfaa');
+  }
 }
 
 function heroTap(x, y, touch) {
@@ -125,18 +138,23 @@ function heroTap(x, y, touch) {
     heroPickVector.set(px, py, pz).project(R.cam);
     return Math.hypot(x - (heroPickVector.x + 1) * R.dw / 2, y - (1 - heroPickVector.y) * R.dh / 2);
   };
-  if (HERO.aim === 'post') {
-    const B = G.B, li = HERO.units.li;
+  if (HERO.aim.startsWith('post-')) {
+    const id = HERO.aim.slice(5), B = G.B, unit = HERO.units[id];
+    if (unit.retreat) { HERO.aim = null; return true; }
     let index = -1, best = slop;
     for (let i = 12; i < B.n - 13; i += 2) {
       const d = distance(B.px[i], B.py[i], B.pz[i]);
       if (d < best) { index = i; best = d; }
     }
     if (index >= 0) {
-      li.post = heroStation(B, index * PATH_STEP, .15);
-      li.destination = li.post;
+      const roadOffset = id === 'li' ? .15 : 1;
+      unit.post = heroStation(B, index * PATH_STEP, roadOffset);
+      unit.destination = unit.post;
+      unit.atk = -1;
+      unit.draw = 0;
+      unit.attackTarget = null;
       HERO.aim = null;
-      heroNote('李彦仙正前往新的驻守位置');
+      heroNote(`${HERO_INFO[id].name}正前往新的驻守位置`);
     } else heroNote('请点选主路');
     return true;
   }

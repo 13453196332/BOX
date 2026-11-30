@@ -5,7 +5,7 @@ const MAP_PICKER = (() => {
   const cancel = document.getElementById('map-cancel');
   const form = dialog.querySelector('form'), season = form.elements.season;
   const weather = form.elements.weather, weatherValue = document.getElementById('map-weather-value');
-  const showWeatherValue = () => { weatherValue.value = `${weather.value}%`; };
+  const showWeatherValue = () => pixelDialogText(weatherValue, `${weather.value}%`);
   weather.addEventListener('input', showWeatherValue);
   const thumbnails = /*__MAP_THUMBNAILS__*/ {};
   const previewOf = key => thumbnails[`${key}-${season.value}`] || thumbnails[key];
@@ -26,7 +26,12 @@ const MAP_PICKER = (() => {
       input.checked = bio.key === G.B.bio.key;
       const caption = document.createElement('span');
       caption.className = 'map-caption';
-      caption.append(input, bio.chapter ? `${bio.name} · ${bio.chapter}` : bio.name);
+      const name = document.createElement('span');
+      const title = bio.chapter ? `${bio.name} · ${bio.chapter}` : bio.name;
+      name.dataset.pixelLabel = '';
+      name.textContent = title;
+      caption.append(input, name);
+
       if (thumbnails[bio.key]) {
         const preview = document.createElement('img');
         preview.className = 'map-preview'; preview.alt = '';
@@ -36,8 +41,10 @@ const MAP_PICKER = (() => {
       }
       if (input.checked) {
         const current = document.createElement('span');
-        current.className = 'map-current'; current.textContent = '当前';
+        current.className = 'map-current';
         caption.append(current);
+        current.dataset.pixelLabel = '';
+        current.textContent = '当前';
       }
       label.append(caption);
       return label;
@@ -46,6 +53,7 @@ const MAP_PICKER = (() => {
     G.paused = true;
     UI.closeMenu(); UI.dropTouches(); UI.keys.clear();
     dialog.showModal();
+    pixelDialogLabels(dialog);
     cancel.focus({ preventScroll: true });
     dialog.scrollTop = 0;
   }

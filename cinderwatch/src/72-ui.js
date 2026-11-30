@@ -4,7 +4,7 @@ const UI = (() => {
     ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, idle: 99, mx: -1, my: -1, inside: false,
     btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: false, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,
     touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, wake: null, panning: false,
-    hud: [], tips: [], tip: null, keys: new Set(), sndArmed: false, vvT: 0, vvN: 0,
+    hud: [], tips: [], tip: null, keys: new Set(), vvT: 0, vvN: 0,
   };
   const COLR = { bg: 'rgba(9,11,17,0.86)', bg2: 'rgba(24,27,38,0.94)', bd: '#5d4c35', bdHi: '#e8b04a', tx: '#efe4cd', dim: '#a79e8a', amber: '#e8b04a', ember: '#ff8a3c', cold: '#8fc7ff', red: '#e5553c', dark: '#0b0d14', ok: '#9fd08a' };
   const _pv = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -29,6 +29,43 @@ const UI = (() => {
   function text(str, x, y, col, o) { return PX.text(U.ctx, str, x, y, U.s, col || COLR.tx, o); }
   const tw = str => PX.measure(str) * U.s;
 
+  const audioDialog = document.getElementById('audio-settings');
+  const audioMute = document.getElementById('audio-mute');
+  const audioChannels = ['music', 'effects'].map(channel => ({
+    channel,
+    slider: document.getElementById(`${channel}-volume`),
+    output: document.getElementById(`${channel}-value`),
+    storageKey: `cinderwatch.${channel}Volume`,
+  }));
+
+  function syncAudioMute() {
+    audioMute.setAttribute('aria-pressed', String(AU.muted));
+    pixelDialogText(audioMute, AU.muted ? '取消静音' : '全部静音');
+  }
+
+  function initAudioSettings() {
+    for (const { channel, slider, output, storageKey } of audioChannels) {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved !== null && Number.isFinite(Number(saved))) AU.setVolume(channel, Number(saved));
+      } catch (e) {}
+      slider.value = String(Math.round(AU[`${channel}Volume`] * 100));
+      pixelDialogText(output, `${slider.value}%`);
+      slider.addEventListener('input', () => {
+        const value = slider.valueAsNumber / 100;
+        AU.setVolume(channel, value);
+        pixelDialogText(output, `${slider.value}%`);
+        try { localStorage.setItem(storageKey, String(value)); } catch (e) {}
+      });
+    }
+    audioMute.addEventListener('click', () => setMute(!AU.muted));
+    audioDialog.addEventListener('click', event => {
+      if (event.target !== audioDialog) return;
+      const box = audioDialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) audioDialog.close();
+    });
+  }
+
   function initUI() {
     const cv = document.getElementById('hud'); U.ctx = cv.getContext('2d'); U.ctx.imageSmoothingEnabled = false;
     const mk = (seg, col) => {
@@ -41,7 +78,7 @@ const UI = (() => {
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
     window.addEventListener('pointerdown', e => {
-      if (MAP_PICKER.active() || heroPanel.contains(e.target)) return;
+      if (MAP_PICKER.active() || audioDialog.open || heroPanel.contains(e.target)) return;
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
       U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y });
       audioGesture();
@@ -72,8 +109,8 @@ const UI = (() => {
     window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     window.addEventListener('pointerleave', () => { if (!U.ptrs.size) U.inside = false; });
     document.addEventListener('mouseleave', () => { if (!U.ptrs.size) U.inside = false; });
-    window.addEventListener('wheel', e => { if (MAP_PICKER.active()) return; const [x, y] = pos(e), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; camZoomTo(camZoomNow() * Math.exp(-clamp(d, -160, 160) * (e.ctrlKey ? .012 : .0024)), x, y, 16); e.preventDefault(); }, { passive: false });
-    const stop = e => { if (!MAP_PICKER.active() && !heroPanel.contains(e.target) && e.cancelable) e.preventDefault(); };
+    window.addEventListener('wheel', e => { if (MAP_PICKER.active() || audioDialog.open) return; const [x, y] = pos(e), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; camZoomTo(camZoomNow() * Math.exp(-clamp(d, -160, 160) * (e.ctrlKey ? .012 : .0024)), x, y, 16); e.preventDefault(); }, { passive: false });
+    const stop = e => { if (!MAP_PICKER.active() && !audioDialog.open && !heroPanel.contains(e.target) && e.cancelable) e.preventDefault(); };
     for (const ev of ['touchmove', 'touchcancel', 'dblclick', 'gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, stop, { passive: false });
     document.addEventListener('touchstart', e => {
       stop(e); const n = e.touches.length;
@@ -82,17 +119,20 @@ const UI = (() => {
     document.addEventListener('touchend', e => { audioGesture(); stop(e); if (!e.touches.length && U.ptrs.size) setTimeout(() => { if (U.ptrs.size) U.dropTouches(); }, 80); }, { passive: false });
     if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, fixPageZoom);
     try { if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true; G.best = +localStorage.getItem('cinderwatch.best') || 0; } catch (e) {}
+    initAudioSettings();
     window.addEventListener('keyup', e => { U.keys.delete(e.code); });
     window.addEventListener('blur', () => U.keys.clear());
     window.addEventListener('contextmenu', e => e.preventDefault());
     window.addEventListener('keydown', e => {
-      if (MAP_PICKER.active()) return;
+      if (MAP_PICKER.active() || audioDialog.open) return;
       if (PAN[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
       if (e.target instanceof HTMLElement && heroPanel.contains(e.target) && (k === ' ' || k === 'Enter')) return;
       if (heroKeys[k] && HERO.recruited.has(heroKeys[k])) { useHero(heroKeys[k]); e.preventDefault(); }
-      else if (k === '8') { selectLiPost(); e.preventDefault(); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && Object.hasOwn(heroPostKeys, k.toLowerCase())) {
+        selectHeroPost(heroPostKeys[k.toLowerCase()]); e.preventDefault();
+      }
       else if (k >= '1' && k <= '4') { pickKind(TOWER_KINDS[+k - 1]); e.preventDefault(); }
       else if (k === ' ' || k === 'Enter') { callWave(); e.preventDefault(); }
       else if (k === 'Escape') { HERO.aim = null; HERO.noteUntil = 0; U.closeMenu(); }
@@ -112,7 +152,12 @@ const UI = (() => {
   const PAN = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [1, 0], KeyD: [-1, 0], KeyW: [0, 1], KeyS: [0, -1] };
   function togglePause() { G.paused = !G.paused; sfx('uiClick', CAM.x, CAM.z, .6); }
   function cycleSpeed() { G.speed = G.speed % 3 + 1; if (G.paused) G.paused = false; sfx('uiClick', CAM.x, CAM.z, .6); }
-  function soundTap() { if (AU.ready && U.sndArmed) setMute(!AU.muted); }
+  function soundTap() {
+    audioGesture();
+    syncAudioMute();
+    if (!audioDialog.open) audioDialog.showModal();
+    pixelDialogLabels(audioDialog);
+  }
   U.sawMonster = type => { if (G.seen[type]) return; G.seen[type] = 1; if (monsterVisualCopy(type).tip && U.tips.length < 4) U.tips.push(type); };
   U.keepAwake = () => { try { if (navigator.wakeLock && !document.hidden && (!U.wake || U.wake.released)) navigator.wakeLock.request('screen').then(w => { U.wake = w; }, () => {}); } catch (e) {} };
   U.dropTouches = () => { U.ptrs.clear(); U.gest = null; U.press = null; if (U.touch) U.inside = false; };
@@ -122,7 +167,7 @@ const UI = (() => {
     const c = 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
     m.setAttribute('content', c + ',shrink-to-fit=no'); setTimeout(() => { m.setAttribute('content', c); try { window.scrollTo(0, 0); } catch (e) {} resizeRenderer(); }, 40);
   }
-  function setMute(b) { AU.setMuted(b); try { localStorage.setItem('cinderwatch.muted', b ? '1' : '0'); } catch (e) {} }
+  function setMute(b) { AU.setMuted(b); syncAudioMute(); try { localStorage.setItem('cinderwatch.muted', b ? '1' : '0'); } catch (e) {} }
   function fullscreenOK() { const d = document; return !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) && !(window.navigator.standalone); }
   function isFull() { const d = document; return !!(d.fullscreenElement || d.webkitFullscreenElement); }
   function toggleFull() {
@@ -232,11 +277,10 @@ const UI = (() => {
       while (sc > minS && (st + cm + 13) * sc + R.safe[0] + R.safe[2] > R.dw) sc--;
       U.s = sc; }
     U.panning = !!(U.gest && U.gest.mode === 'pan');
-    if (AU.ready && !U.ptrs.size) U.sndArmed = true;
     if (U.keys.size) { let kx = 0, ky = 0; for (const k of U.keys) { kx += PAN[k][0]; ky += PAN[k][1]; } if (kx || ky) { CAM.za = null; camPan(kx * R.dh * .9 * dt, ky * R.dh * .9 * dt); } }
     if (U.tip) { U.tip.t += dt; if (U.tip.t > 5.2) U.tip = null; } else if (U.tips.length && U.titleT > 7.5) U.tip = { type: U.tips.shift(), t: 0 };
     if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > .02) fixPageZoom();
-    if (!MAP_PICKER.active()) pollGamepad(dt);
+    if (!MAP_PICKER.active() && !audioDialog.open) pollGamepad(dt);
     if (U.menu) { U.menu.t += dt; if ((U.menu.tower && !U.menu.tower.alive) || G.phase !== 'play' || (U.menu.headquarters && G.paused)) U.menu = null; else if (!U.menu.headquarters && U.menu.pad.tower !== U.menu.tower) U.menu.tower = U.menu.pad.tower; }
     if (G.phase !== 'play') { U.armed = null; U.hover = null; }
     else U.hover = (U.inside && !U.touch && !U.hotBtn && !U.panning) ? pickPad(U.mx, U.my) : null;
@@ -301,9 +345,13 @@ const UI = (() => {
     const hotC = over(xc, yc, cW, hW); U.cmdRect = { id: 'cmd', x: xc, y: yc, w: cW, h: hW, hot: hotC, fn: toggleCommand, hud: true }; U.hud.push(U.cmdRect); if (hotC) U.hudHot = true;
     plate(xc, yc, cW, hW, hotC ? { bd: COLR.bdHi, bg: COLR.bg2 } : you ? { bd: COLR.bdHi } : {});
     PX.icon(c, ic, xc + pad, yc + pad - s, s); text(ct, xc + pad + icw + 3 * s, yc + pad, you ? COLR.amber : COLR.tx); text(cs, xc + pad, yc + pad + LH + s, COLR.dim);
-    const dpr = R.dpr || 1, hB = LH + pad * 2 - s, zb = tch ? Math.max(22 * s, Math.round(40 * dpr)) : hB, yB = Hb - zb - 5 * s; let tipB = null;
+    const dpr = R.dpr || 1;
+    const hB = LH + pad * 2 - s, zb = tch ? Math.max(22 * s, Math.round(40 * dpr)) : hB;
+    const yB = Hb - zb - 5 * s;
+    const cornerStart = U.hud.length;
+    let tipB = null;
     const sq = (id, x, w, fn, tip, icon, on, y = yB) => {
-      const r = { id, x, y, w, h: zb, fn, hud: true }, hot = over(x, y, w, zb), down = U.press === id, dy = down ? s : 0; U.hud.push(r); if (hot) { U.hudHot = true; if (tip) tipB = { x: x + w / 2, tip }; }
+      const r = { id, x, y, w, h: zb, fn, hud: true }, hot = over(x, y, w, zb), down = U.press === id, dy = down ? s : 0; U.hud.push(r); if (hot) { U.hudHot = true; if (tip) tipB = { x: x + w / 2, y, tip }; }
       plate(x, y + dy, w, zb, hot || down ? { bd: COLR.bdHi, bg: COLR.bg2 } : on ? { bd: '#8a6a3a' } : {}); icon(x, y + dy, hot || down); return r;
     };
     const glyph = (g, col) => (x, y) => { const k = Math.max(s, Math.floor(zb / 10)); PX.text(c, g, x + zb / 2, y + Math.round(zb / 2 - 3.5 * k), k, col, { align: 'c' }); };
@@ -315,9 +363,9 @@ const UI = (() => {
     const mapLabel = '地图', mapW = Math.max(zb, tw(mapLabel) + 4 * s);
     sq('pause', xl, zb, togglePause, G.paused ? '继续（P）' : '暂停（P）', bars, G.paused); xl += zb + g3;
     sq('speed', xl, zb, cycleSpeed, '倍速（Tab）', label(G.speed + 'x', G.speed > 1 ? COLR.amber : COLR.tx), G.speed > 1); xl += zb + g3;
-    { const on = AU.ready && !AU.muted, icn = on ? 'sound' : 'mute', k = Math.max(s, Math.floor(zb / 14)), [iw2, ih2] = PX.iconSize(icn), lbl = '开启声音', wl = iw2 * s + 3 * s + tw(lbl) + pad * 2;
+    { const on = AU.ready && !AU.muted && (AU.musicVolume > 0 || AU.effectsVolume > 0), icn = on ? 'sound' : 'mute', k = Math.max(s, Math.floor(zb / 14)), [iw2, ih2] = PX.iconSize(icn), lbl = '声音设置', wl = iw2 * s + 3 * s + tw(lbl) + pad * 2;
       const wide = !AU.ready && xl + wl + mapW + 3 * g3 + rightW + 5 * s + iR <= W;
-      U.soundRect = sq('sound', xl, wide ? wl : zb, soundTap, AU.ready ? (AU.muted ? '声音已关闭（M）' : '声音已开启（M）') : '声音', (x, y) => { if (wide) { PX.icon(c, icn, x + pad, y + Math.round((zb - ih2 * s) / 2), s, .85); text(lbl, x + pad + iw2 * s + 3 * s, y + Math.round((zb - LH) / 2) + s, COLR.tx); } else PX.icon(c, icn, x + Math.round((zb - iw2 * k) / 2), y + Math.round((zb - ih2 * k) / 2), k, AU.ready ? 1 : .8); }, !AU.ready);
+      U.soundRect = sq('sound', xl, wide ? wl : zb, soundTap, '声音设置', (x, y) => { if (wide) { PX.icon(c, icn, x + pad, y + Math.round((zb - ih2 * s) / 2), s, .85); text(lbl, x + pad + iw2 * s + 3 * s, y + Math.round((zb - LH) / 2) + s, COLR.tx); } else PX.icon(c, icn, x + Math.round((zb - iw2 * k) / 2), y + Math.round((zb - ih2 * k) / 2), k, AU.ready ? 1 : .8); }, !AU.ready);
       xl += (wide ? wl : zb) + g3; }
     let xr = Wr - 5 * s - zb; const cur = camZoomNow();
     if (nR === 3) { sq('full', xr, zb, toggleFull, '全屏', corners, false); xr -= zb + g3; }
@@ -334,7 +382,40 @@ const UI = (() => {
       plate(xf2, yf, w, hB, hotF ? { bd: COLR.bdHi, bg: COLR.bg2 } : { bd: '#8a6a3a' }); text(lbl, xf2 + pad, yf + pad - s, COLR.tx);
       U.followRect = { id: 'follow', x: xf2, y: yf, w, h: hB, hot: hotF, fn: () => { camReset(); sfx('uiClick', CAM.x, CAM.z, .6); }, hud: true }; U.hud.push(U.followRect); if (hotF) U.hudHot = true; if (!fits) yUp = Math.min(yUp, yf - g3);
     } else U.followRect = null;
-    if (tipB && !tch) { const w = tw(tipB.tip) + pad * 2, x = clamp(Math.round(tipB.x - w / 2), 4 * s + iL, Wr - w - 4 * s); plate(x, yB - g3 - hB, w, hB, { bd: COLR.bdHi }); text(tipB.tip, x + pad, yB - g3 - hB + pad - s, COLR.tx); yUp = Math.min(yUp, yB - g3 - hB - g3); }
+    const cornersInUse = U.hud.slice(cornerStart).sort((a, b) => b.y - a.y);
+    const previousLift = (U.heroDockLift || 0) * dpr;
+    const dockBoxes = [heroPanel, heroStatus].filter(el => !el.hidden).map(el => {
+      const box = el.getBoundingClientRect();
+      return { left: box.left * dpr, right: box.right * dpr,
+        top: box.top * dpr + previousLift, bottom: box.bottom * dpr + previousLift };
+    });
+    // Keep the buttons anchored, and only raise the center dock when their rows intersect.
+    let lift = 0;
+    for (const control of cornersInUse) {
+      for (const box of dockBoxes) {
+        if (box.left < control.x + control.w + g3 && box.right > control.x - g3 &&
+            box.top - lift < control.y + control.h + g3) {
+          lift = Math.max(lift, Math.ceil(box.bottom - control.y + g3));
+        }
+      }
+    }
+    const liftCss = lift / dpr;
+    if (liftCss !== (U.heroDockLift || 0)) heroDock.style.setProperty('--hero-dock-lift', `${liftCss}px`);
+    U.heroDockLift = liftCss;
+    const dockTop = Math.min(Hb, ...dockBoxes.map(box => box.top - lift));
+    const bottom = Math.min(dockTop, yUp + g3);
+    yUp = Math.min(yUp, dockTop - g3);
+    if (tipB && !tch) {
+      const w = tw(tipB.tip) + pad * 2;
+      const x = clamp(Math.round(tipB.x - w / 2), 4 * s + iL, Wr - w - 4 * s);
+      let y = tipB.y - g3 - hB;
+      for (const box of dockBoxes) {
+        if (x < box.right + g3 && x + w > box.left - g3) y = Math.min(y, box.top - lift - g3 - hB);
+      }
+      plate(x, y, w, hB, { bd: COLR.bdHi });
+      text(tipB.tip, x + pad, y + pad - s, COLR.tx);
+      yUp = Math.min(yUp, y - g3);
+    }
     const wrap = (str, maxW) => {
       const out = []; let line = '', width = 0;
       for (const part of str.match(/(?:[\x21-\x7e]+|[^\s])[，。！？；：、）]*|\s+/gu) || []) {
@@ -379,7 +460,7 @@ const UI = (() => {
         plate(bx, by + (down ? s : 0), bw2, bh2, { bg: lit ? COLR.bg2 : 'rgba(16,18,27,0.96)', bd: lit ? COLR.bdHi : (enabled ? COLR.bd : '#3a342c'), hi: lit ? 'rgba(232,176,74,0.18)' : null });
         return { lit, dy: down ? s : 0 };
       };
-      const place = (wP, hP) => { const below = p.y - hP - 7 * s < y0 + topH + 2 * s && p.y + 26 * s + hP < Hb - 4 * s; return [clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s), below ? Math.round(p.y + 26 * s) : clamp(Math.round(p.y - hP - 7 * s), Math.min(y0 + topH + 4 * s, Hb - hP - 4 * s), Hb - hP - 4 * s)]; };
+      const place = (wP, hP) => { const below = p.y - hP - 7 * s < y0 + topH + 2 * s && p.y + 26 * s + hP < bottom - 4 * s; return [clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s), below ? Math.round(p.y + 26 * s) : clamp(Math.round(p.y - hP - 7 * s), Math.min(y0 + topH + 4 * s, bottom - hP - 4 * s), bottom - hP - 4 * s)]; };
       c.globalAlpha = a;
       if (!m.tower && !m.headquarters) {
         const bwid = 31 * s, bh = 35 * s, gapb = 3 * s, rowW = 4 * bwid + 3 * gapb;
@@ -460,7 +541,7 @@ const UI = (() => {
         const subtitle = G.B.bio.chapter || (G.B.bio.standard ? '大道所在，官家所在' : '自动布防，可随时接管'), full = G.B.bio.name + ' · ' + subtitle;
         const t2 = tw(full) > maxW ? [G.B.bio.name, ...wrap(subtitle, maxW)] : [full];
         if (G.best > 5) t2.push(...wrap('最佳纪录：' + waveLabel(G.best), maxW));
-        let w = PX.measure(t1) * sc; for (const l of t2) w = Math.max(w, tw(l)); w += pad * 4; const h = PX.LINE * sc + LH * t2.length + pad * 2 + 2 * s, yy = Hb - h - 12 * s - zb;
+        let w = PX.measure(t1) * sc; for (const l of t2) w = Math.max(w, tw(l)); w += pad * 4; const h = PX.LINE * sc + LH * t2.length + pad * 2 + 2 * s, yy = yUp - h - 4 * s;
         c.globalAlpha = a; plate(Math.round(W / 2 - w / 2), yy, w, h); PX.text(c, t1, W / 2, yy + pad, sc, '#ffd9a8', { align: 'c' }); t2.forEach((l, k) => text(l, W / 2, yy + pad + PX.LINE * sc + s + k * LH, k === 0 && t2.length > 1 ? COLR.tx : COLR.dim, { align: 'c' })); c.globalAlpha = 1;
       }
     }

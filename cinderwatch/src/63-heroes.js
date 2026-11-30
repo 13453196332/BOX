@@ -5,6 +5,10 @@ const HERO_INFO = {
   zhang: { name: '张荣', skill: '缩头滩伏击', cooldown: 21, color: 0x387065, role: 'militia' },
 };
 const HERO = { level: 1, recruited: new Set(), units: {}, aim: null, mark: null, kits: {}, note: '', noteUntil: 0 };
+const HERO_ATTACK = {
+  yue: { range: 1.95, damage: 18, duration: .64, recovery: .45 },
+  zhang: { range: 6, damage: 15, duration: .75, recovery: .55, ranged: true },
+};
 
 function heroStation(B, s, side) {
   const p = pathAt(B, s, {}), x = p.x - p.tz * side, z = p.z + p.tx * side;
@@ -15,7 +19,7 @@ function resetHeroes(B) {
   HERO.level = 1;
   HERO.recruited.clear();
   const ambushS = B.cross ? B.cross.j * PATH_STEP : B.L * .48;
-  const stations = { yue: heroStation(B, B.L * .57, 2.1),
+  const stations = { yue: heroStation(B, B.L * .57, 1),
     li: heroStation(B, B.L - 10, 1.42), zhang: heroStation(B, ambushS, 2.85) };
   HERO.units = Object.fromEntries(Object.entries(stations).map(([id, station]) => [id, {
     ...station, id, station, songRole: HERO_INFO[id].role, scale: 1.14, cd: 0, active: 0,
@@ -84,26 +88,81 @@ function heroArrowArmor(tower, monster, armor) {
   return tower?.kind === 'archer' && HERO.mark?.monster === monster && G.t < HERO.mark.end ? lerp(armor, 1, .48) : armor;
 }
 
+function updateHeroAttack(unit, attack, dt) {
+  const inRange = monster => monster?.vis && !monster.dead && !monster.dying && monster.hp > 0 &&
+    (attack.ranged || (!monster.fly && Math.abs(monster.y - unit.y) < 1.15)) &&
+    dist2(unit.x, unit.z, monster.x, monster.z) <= attack.range ** 2;
+  unit.attackWait = Math.max(0, (unit.attackWait || 0) - dt);
+  if (unit.atk < 0 && unit.attackWait <= 0) {
+    let nearest = Infinity;
+    for (const monster of G.mons) {
+      if (!inRange(monster)) continue;
+      const distance = dist2(unit.x, unit.z, monster.x, monster.z);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      unit.attackTarget = monster;
+    }
+    if (unit.attackTarget) unit.atk = 0;
+  }
+  if (unit.atk < 0) return;
+  const target = unit.attackTarget;
+  const dx = target.x - unit.x, dz = target.z - unit.z;
+  unit.yaw = angDamp(unit.yaw, Math.atan2(dx, dz), 14, dt);
+  const before = unit.atk;
+  unit.atk += dt / attack.duration;
+  if (attack.ranged) {
+    unit.draw = unit.atk < .52 ? Math.min(1, unit.atk / .52) : 0;
+    unit.pitch = -clamp(Math.atan2(target.y + target.hitH - unit.y - 1.2, Math.hypot(dx, dz)), -.55, .55);
+  }
+  if (before < .52 && unit.atk >= .52 && inRange(target)) {
+    if (attack.ranged) {
+      shootArrow(unit.x + Math.sin(unit.yaw) * .45, unit.y + 1.2, unit.z + Math.cos(unit.yaw) * .45, target, attack.damage, null);
+      sfx('bow', unit.x, unit.z, .56);
+    } else {
+      strike(unit, target, attack.damage, true);
+    }
+  }
+  if (unit.atk >= 1) {
+    unit.atk = -1;
+    unit.draw = 0;
+    unit.attackTarget = null;
+    unit.attackWait = attack.recovery;
+  }
+}
+
+function moveHeroToPost(unit, dt) {
+  const destination = unit.destination;
+  if (!destination || unit.retreat) return;
+  const dx = destination.x - unit.x, dz = destination.z - unit.z;
+  const distance = Math.hypot(dx, dz), move = 4.4 * dt;
+  if (distance <= move) {
+    Object.assign(unit, destination);
+    unit.destination = null;
+    unit.mv = 0;
+    return;
+  }
+  unit.x += dx / distance * move;
+  unit.z += dz / distance * move;
+  unit.y = G.B.heightAt(unit.x, unit.z);
+  unit.yaw = Math.atan2(dx, dz);
+  unit.mv = 1;
+  unit.ph += move * 6;
+}
+
 function updateHeroes(dt) {
   if (G.phase !== 'play') return;
-  const { li, zhang } = HERO.units;
+  const { yue, li, zhang } = HERO.units;
   for (const unit of Object.values(HERO.units)) {
     unit.cd = Math.max(0, unit.cd - dt);
     unit.active = Math.max(0, unit.active - dt);
     unit.flash = Math.max(0, unit.flash - dt * 4);
   }
+  moveHeroToPost(yue, dt);
+  moveHeroToPost(li, dt);
+  moveHeroToPost(zhang, dt);
+  if (HERO.recruited.has('yue') && !yue.destination) updateHeroAttack(yue, HERO_ATTACK.yue, dt);
+  if (HERO.recruited.has('zhang') && !zhang.destination) updateHeroAttack(zhang, HERO_ATTACK.zhang, dt);
   for (const monster of G.mons) monster.heroBlock = false;
-  if (li.destination && !li.retreat) {
-    const destination = li.destination;
-    const dx = destination.x - li.x, dz = destination.z - li.z, distance = Math.hypot(dx, dz);
-    const move = 4.4 * dt;
-    if (distance <= move) { Object.assign(li, destination); li.destination = null; li.mv = 0; }
-    else {
-      li.x += dx / distance * move; li.z += dz / distance * move;
-      li.y = G.B.heightAt(li.x, li.z); li.yaw = Math.atan2(dx, dz);
-      li.mv = 1; li.ph += move * 6;
-    }
-  }
   if (HERO.recruited.has('li') && !li.retreat && !li.destination) {
     const limit = li.active > 0 ? 4 : 1;
     const threats = G.mons.filter(m => !m.dead && !m.dying && !m.fly && !m.branch && m.vis && m.hp > 0 &&
@@ -157,7 +216,8 @@ function heroKit(id) {
 function drawHeroes() {
   for (const unit of Object.values(HERO.units)) {
     if (!HERO.recruited.has(unit.id) || unit.retreat) continue;
-    unit.weapon = KIT.item.blade;
+    unit.bow = unit.id === 'zhang';
+    unit.weapon = unit.bow ? null : KIT.item.blade;
     unit.shield = unit.id === 'li' ? KIT.item.shieldH : null;
     unit.tint = unit.id === 'li' ? [.82, 1, 1.2] : unit.id === 'zhang' ? [.84, 1.13, .97] : [1.16, .86, .76];
     rigDefender(unit);

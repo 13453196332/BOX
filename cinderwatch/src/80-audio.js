@@ -1,8 +1,9 @@
 const AU = (function () {
-  const api = { ready: false, muted: false, unlock: unlock, setMuted: setMuted, setPaused: setPaused, play: play, setAmbience: setAmbience, update: update };
+  const api = { ready: false, muted: false, musicVolume: 1, effectsVolume: 1, setVolume, unlock: unlock, setMuted: setMuted, setPaused: setPaused, play: play, setAmbience: setAmbience, update: update };
 
   let ctx = null, sr = 44100;
-  let nMaster = null, nMute = null, nSfx = null, nAmb = null, nMusic = null, nRevIn = null;
+  let nMaster = null, nMute = null, nSfx = null, nAmb = null, nMusic = null;
+  let musicVolume = null, effectsVolume = null, musicReverb = null, effectsReverb = null;
   let bufWhite = null, bufPink = null, bufBrown = null;
   let V = null;
   const shapeCurves = {};
@@ -72,7 +73,7 @@ const AU = (function () {
     const out = gn(null, gain);
     const tail = panNode(pan, bus || nSfx); out.connect(tail);
     let wet = null;
-    if (send > 0) { wet = gn(nRevIn, send); tail.connect(wet); }
+    if (send > 0) { wet = gn(bus === nMusic ? musicReverb : effectsReverb, send); tail.connect(wet); }
     return { out: out, tail: tail, wet: wet, last: null, lastT: 0 };
   }
   function finishVoice(v) {
@@ -449,7 +450,7 @@ const AU = (function () {
   }
 
   function startBeds() {
-    bed.windG = gn(nAmb, 0); bed.windG.connect(gn(nRevIn, 0.12));
+    bed.windG = gn(nAmb, 0); bed.windG.connect(gn(effectsReverb, 0.12));
     bed.gustG = gn(bed.windG, 0.7);
     for (let i = 0; i < 2; i++) { const lf = flt(flt(panNode(i ? 0.55 : -0.55, bed.gustG), 'highpass', 110, 0.5), 'lowpass', 420, 0.4); loopSrc(bufPink, gn(lf, 2.6), 0.8 + i * 0.13); bed.windLP.push(lf); }
     bed.whG = gn(bed.gustG, 0); bed.whF = flt(bed.whG, 'bandpass', 800, 7); loopSrc(bufPink, gn(bed.whF, 3), 1.0);
@@ -457,8 +458,8 @@ const AU = (function () {
     const hiss = flt(flt(gn(bed.fireG, 0.1), 'lowpass', 4500), 'highpass', 900); loopSrc(bufWhite, hiss, 1.0);
     const roarG = gn(bed.fireG, 0.32), roarF = flt(flt(roarG, 'highpass', 75, 0.5), 'lowpass', 280, 0.5); loopSrc(bufBrown, roarF, 1.0);
     loopOsc('sine', 6.7, gn(roarG.gain, 0.1)); loopOsc('sine', 2.3, gn(roarG.gain, 0.07));
-    bed.popBus = gn(bed.fireG, 2.0); bed.popBus.connect(gn(nRevIn, 0.1));
-    bed.droneG = gn(nMusic, 0); bed.droneG.connect(gn(nRevIn, 0.3));
+    bed.popBus = gn(bed.fireG, 2.0); bed.popBus.connect(gn(effectsReverb, 0.1));
+    bed.droneG = gn(nMusic, 0); bed.droneG.connect(gn(musicReverb, 0.3));
     bed.droneLP = flt(bed.droneG, 'lowpass', 300, 0.6);
     const dv = gn(null, 4); loopOsc('sine', 4.9, dv);
     [[73.42, -5, 0.5], [73.42, 6, 0.5], [36.71, 0, 0.3], [110.0, 3, 0.12]].forEach((a) => { const o = loopOsc('sawtooth', a[0], gn(bed.droneLP, a[2])); o.detune.value = a[1]; dv.connect(o.detune); });
@@ -554,11 +555,21 @@ const AU = (function () {
     const sh = (dest, type, f, g, q) => { const b = flt(dest, type, f, q); b.gain.value = g; return b; };
     nMaster = gn(sh(sh(sh(flt(flt(lim, 'highpass', 32, 0.7), 'highpass', 32, 0.7), 'highshelf', 3000, 6), 'peaking', 1200, 3, 0.7), 'lowshelf', 180, -10), 0); nMaster.gain.setValueAtTime(0.0001, ctx.currentTime); nMaster.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.6);
     nMute = gn(nMaster, api.muted ? 0 : 1);
-    nSfx = gn(nMute, 1); nAmb = gn(nMute, 0.9); nMusic = gn(nMute, 0.5);
+    musicVolume = gn(nMute, api.musicVolume);
+    effectsVolume = gn(nMute, api.effectsVolume);
+    nSfx = gn(effectsVolume, 1);
+    nAmb = gn(effectsVolume, 0.9);
+    nMusic = gn(musicVolume, 0.5);
     makeBuffers();
-    const conv = ctx.createConvolver(); conv.buffer = makeImpulse();
-    conv.connect(gn(nMute, 0.5));
-    nRevIn = gn(null, 1); nRevIn.connect(flt(conv, 'highpass', 120));
+    const impulse = makeImpulse();
+    function makeReverb(volume) {
+      const conv = ctx.createConvolver();
+      conv.buffer = impulse;
+      conv.connect(gn(volume, 0.5));
+      return flt(conv, 'highpass', 120);
+    }
+    effectsReverb = makeReverb(effectsVolume);
+    musicReverb = makeReverb(musicVolume);
     startBeds();
     mus.nextChord = ctx.currentTime + 1.5; mus.chord = 0;
   }
@@ -578,6 +589,15 @@ const AU = (function () {
     if (!ctx) return;
     if (b && ctx.state === 'running') { pausedByPage = true; if (ctx.suspend) ctx.suspend(); }
     else if (!b && pausedByPage) { pausedByPage = false; if (ctx.resume) { const pr = ctx.resume(); if (pr && pr.then) pr.then(sync, () => {}); } }
+  }
+  function setVolume(channel, value) {
+    if (!Number.isFinite(value)) return;
+    const volume = cl(value, 0, 1);
+    const isMusic = channel === 'music';
+    const key = isMusic ? 'musicVolume' : 'effectsVolume';
+    const node = isMusic ? musicVolume : effectsVolume;
+    api[key] = volume;
+    if (ctx && node) node.gain.setTargetAtTime(volume, ctx.currentTime, 0.04);
   }
   function setMuted(b) {
     api.muted = !!b;
