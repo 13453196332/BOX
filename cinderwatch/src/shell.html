@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>余烬守望-绍宋</title>
+<meta name="description" content="余烬守望-绍宋：一款支持自动指挥和玩家接管的三维等距塔防游戏。">
+<meta id="vp" name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#020308">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="余烬守望-绍宋">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23090b11'/%3E%3Cpath d='M7 2h2v2h1v2h1v2h1v3h-1v2H9v1H7v-1H5v-2H4V8h1V6h1V4h1z' fill='%23ff8a3c'/%3E%3Cpath d='M7 7h2v2h1v2H9v1H7v-1H6V9h1z' fill='%23ffe2a0'/%3E%3C/svg%3E">
+<!--__FONT_LICENSE__-->
+<style>
+@font-face{font-family:CinderwatchSC;font-style:normal;font-weight:600;src:url(data:font/woff2;base64,/*__CJK_FONT__*/) format('woff2')}
+html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;width:100%;height:100%;background:#020308;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hud{pointer-events:none}
+#hero-panel{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:stretch;gap:5px;padding:4px;box-sizing:border-box;max-width:calc(100% - 12px);border:1px solid #80633d;background:#11141dfa;box-shadow:0 0 0 2px #080a10,0 5px 0 #080a10a0;color:#f5dfb7}
+#hero-panel[hidden],#hero-status[hidden],#hero-panel [hidden]{display:none}
+#hero-panel button{box-sizing:border-box;display:flex;align-items:center;gap:7px;min-width:0;min-height:54px;padding:4px 8px 4px 4px;border:1px solid #745b3a;border-top:2px solid var(--hero-color,#b88850);border-radius:0;background:#21212b;box-shadow:inset 0 -2px #12121a;cursor:pointer}
+#hero-panel button:hover:not(:disabled){background:#30303a;border-bottom-color:#d1a369}
+#hero-panel button[aria-pressed=true],#hero-panel button:focus-visible{outline:1px solid #f6c477;outline-offset:-3px;background:#3b2d25}
+#hero-panel button:disabled{background:#191b23;border-bottom-color:#4b4338;cursor:default}
+#hero-panel button:disabled .hero-portrait{filter:saturate(.55) brightness(.78)}
+#hero-panel canvas{position:static;display:block;image-rendering:pixelated;pointer-events:none}
+#hero-panel .hero-portrait{width:46px;height:46px;flex:none;box-sizing:border-box;border:1px solid #806747;background:#12151d}
+#hero-panel .hero-card-labels{display:grid;gap:2px;min-width:0;width:66px}
+#hero-panel .hero-pixel{width:var(--glyph-width);max-width:100%;height:1em;font-size:12px}
+#hero-panel .hero-name{font-size:16px}
+#hero-panel .hero-move{display:grid;place-items:center;padding:3px 5px;min-width:42px}
+#hero-panel .hero-move .hero-name{font-size:13px}
+#hero-status{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);max-width:calc(100% - 18px);padding:4px 8px;background:#101218e8;border:1px solid #715631;color:#f5dfb7;font:600 12px/1.25 CinderwatchSC,"PingFang SC","Microsoft YaHei",sans-serif;text-align:center;pointer-events:none}
+@media(max-width:520px){
+  #hero-panel{gap:3px}
+  #hero-panel button{gap:4px;padding:3px;min-height:51px}
+  #hero-panel .hero-portrait{width:34px;height:34px}
+  #hero-panel .hero-card-labels{width:53px;gap:1px}
+  #hero-panel .hero-name{font-size:14px}
+  #hero-panel .hero-skill,#hero-panel .hero-state{font-size:11px}
+}
+@media(max-width:350px){
+  #hero-panel button[data-hero]{flex-direction:column;align-items:center;padding:3px 5px}
+  #hero-panel .hero-card-labels{justify-items:center}
+  #hero-status{bottom:calc(105px + env(safe-area-inset-bottom,0px))}
+}
+
+#load{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#e8b04a;font:600 20px/1.5 CinderwatchSC,"PingFang SC","Microsoft YaHei",sans-serif;pointer-events:none}
+#load small{color:#a79e8a;font-weight:400;font-size:13px}
+#safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+html:has(#map-picker[open]),body:has(#map-picker[open]){touch-action:auto}
+#map-picker{box-sizing:border-box;width:min(700px,calc(100% - 24px));max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;border:1px solid #a17d46;padding:16px;background:#111318;color:#efe4cd;box-shadow:0 0 0 3px #0a0b0e,0 10px 32px #0009;overflow:auto;overscroll-behavior:contain;font:600 14px/1.4 CinderwatchSC,"PingFang SC","Microsoft YaHei",sans-serif}
+#map-picker::backdrop{background:#08090bb3}
+#map-picker h2{margin:0 0 10px;font-size:20px;color:#f2cc89}
+#map-picker p{margin:10px 0;color:#c7bda9}
+#map-picker fieldset{min-width:0;margin:0;padding:0;border:0}
+#map-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#map-picker .season-options{margin:0 0 10px}
+.season-options legend{padding:0;margin-bottom:5px;color:#c7bda9;font-size:12px}
+.season-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#map-picker .season-row label{display:flex;justify-content:center;align-items:center;gap:7px;min-height:42px;padding:0 5px;color:#efe4cd}
+.season-row label::before{content:'';width:8px;height:8px;flex:none;background:var(--season);box-shadow:0 0 0 1px #ffffff30}
+#map-picker .season-row label:has(input:checked){color:#fff0d1;border-color:var(--season);background:#292920;box-shadow:inset 0 -2px var(--season)}
+.weather-control{display:grid;grid-template-columns:auto minmax(0,1fr) 42px;align-items:center;gap:10px;min-height:44px;margin:0 0 10px;padding:0 8px;border:1px solid #403b32;background:#0b0d14}
+#map-picker .weather-control label{border:0;background:none;white-space:nowrap;cursor:default}
+.weather-control input{width:100%;height:36px;cursor:pointer;touch-action:pan-y}
+.weather-control output{text-align:right;color:#f2cc89;font-variant-numeric:tabular-nums}
+#map-picker .season-row input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#map-picker label{position:relative;display:block;min-width:0;border:1px solid #5d4c35;background:#0b0d14;cursor:pointer}
+#map-picker label:hover{border-color:#a17d46}
+#map-picker label:has(input:checked){border-color:#e8b04a;background:#382d21;box-shadow:inset 0 0 0 1px #e8b04a}
+#map-picker label:has(input:focus-visible){outline:2px solid #ffda93;outline-offset:2px}
+#map-picker .map-preview{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;background:#0b0d14}
+#map-picker .map-caption{position:relative;display:flex;align-items:center;gap:6px;min-height:34px;padding:0 7px;color:#efe4cd;font-size:14px}
+#map-picker input{margin:0;accent-color:#e8b04a;flex:none}
+#map-picker .map-current{position:absolute;right:4px;bottom:100%;padding:1px 4px;background:#101116e8;border:1px solid #8e7148;color:#f2cc89;font-size:11px}
+#map-picker footer{display:flex;justify-content:flex-end;gap:8px}
+#map-picker button{min-height:40px;padding:5px 12px;border:1px solid #8e7148;color:inherit;background:#222423;font:inherit;cursor:pointer}
+#map-picker button[type=submit]{background:#543621;color:#ffe0ad}
+#map-picker button:disabled{opacity:.48;cursor:default}
+#map-picker :focus-visible{outline:2px solid #ffda93;outline-offset:2px}
+@media (max-width:520px){#map-picker{padding:12px}#map-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-height:620px) and (max-width:520px){#map-picker .map-preview{aspect-ratio:2.65/1}#map-picker footer{position:sticky;bottom:0;background:#111318;padding-top:4px}}
+@media (max-height:430px) and (min-width:560px){#map-picker{padding:10px}#map-options{grid-template-columns:repeat(5,minmax(0,1fr))}#map-picker h2{margin-bottom:4px}#map-picker p{margin:6px 0}#map-picker .season-options,#map-picker .weather-control{margin-bottom:7px}}
+@media (max-height:430px) and (max-width:559px){#map-picker .map-preview{aspect-ratio:2.7/1;height: auto}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<div id="hero-panel" role="group" aria-label="大本营与英雄" hidden></div>
+<div id="hero-status" role="status" hidden></div>
+<div id="safe"></div>
+<dialog id="map-picker" aria-labelledby="map-heading" aria-describedby="map-warning">
+  <form>
+    <h2 id="map-heading">选择地图</h2>
+    <fieldset class="season-options">
+      <legend>季节</legend>
+      <div class="season-row">
+        <label style="--season:#8ebc79"><input type="radio" name="season" value="spring">春季</label>
+        <label style="--season:#66a649"><input type="radio" name="season" value="summer">夏季</label>
+        <label style="--season:#cc9053"><input type="radio" name="season" value="autumn" checked>秋季</label>
+        <label style="--season:#8db7ce"><input type="radio" name="season" value="winter">冬季</label>
+      </div>
+    </fieldset>
+    <div class="weather-control">
+      <label for="map-weather">天气随机度</label>
+      <input id="map-weather" type="range" name="weather" min="0" max="100" value="50">
+      <output id="map-weather-value" for="map-weather">50%</output>
+    </div>
+    <fieldset id="map-options" aria-label="地图列表"></fieldset>
+    <p id="map-warning">确认后将结束本局，从所选地图的第一波开始。</p>
+    <footer><button type="button" id="map-cancel">取消</button><button type="submit">开始新局</button></footer>
+  </form>
+</dialog>
+<div id="load">余烬守望-绍宋<br><small>正在点亮信标…</small></div>
+<script>/*__THREE__*/</script>
+<script>/*__GAME__*/</script>
+</body>
+</html>

@@ -489,6 +489,12 @@
           <p>上传图片一键转为马赛克拼豆图案，支持自定义块大小和 Perler 24 色盘匹配。</p>
           <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
         </a>
+        <a id="cinderwatch-card" href="./cinderwatch/index.html" class="tool-card glass-card fade-in-up delay-200">
+          <div class="card-icon"><i class="fas fa-chess-rook" aria-hidden="true"></i></div>
+          <h3>余烬守望-绍宋</h3>
+          <p>三维等距塔防游戏。在宋金交战的渡口和营寨布防，守住信标。</p>
+          <span class="card-arrow">开始游戏 <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
       </div>
     </section>
 
@@ -708,7 +714,9 @@
       if (!arr || !arr.length) return;
       var grid = document.querySelector('.tools-grid');
       if (!grid) return;
-      grid.innerHTML = '';
+      // 游戏随站点发布，刷新远程工具列表时保留它的入口。
+      var gameCard = grid.querySelector('#cinderwatch-card');
+      grid.replaceChildren(gameCard);
       var iconMap = {
         barcode:'fa-barcode', 'file-excel':'fa-file-excel', utensils:'fa-utensils',
         globe:'fa-globe', code:'fa-code', link:'fa-link',
@@ -729,7 +737,7 @@
           + '<h3>' + escHtml(t.title) + '</h3>'
           + '<p>' + escHtml(t.description || '') + '</p>'
           + '<span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>';
-        grid.appendChild(c);
+        grid.insertBefore(c, gameCard);
       });
     })
     .catch(function() { /* 保持已有卡片 */ });
