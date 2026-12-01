@@ -1,13 +1,6 @@
 
-function buildSongStandard(B) {
-  const end = B.n - 1, x = B.px[end], y = B.py[end], z = B.pz[end];
-  const S = new Soup(), flag = new Soup(), brazier = new Soup();
-  const yaw = PI / 4, q = Math.SQRT1_2;
-  const at = (u, v) => {
-    const gx = x + (u + v) * q, gz = z - 1.72 + (v - u) * q;
-    return [gx, B.heightAt(gx, gz), gz];
-  };
-  const post = at(0, 0), mount = new Soup();
+function makeDragonStandard() {
+  const flag = new Soup(), mount = new Soup();
   const ink = C(0x222632), scarlet = C(0xbc2324), cinnabar = C(0xe34136), wine = C(0x4b161b), red = C(0xa04a39);
   const ochre = C(0xb87b39), gold = C(0xe9b85a), silk = C(0xffd887);
   const wood = { l: L_WOOD }, stone = { l: L_MASON }, metal = { l: L_METAL, rough: .59 }, cloth = { l: L_CLOTH };
@@ -134,45 +127,25 @@ function buildSongStandard(B) {
     const lift = side * .025, a = p(u, h + .056, lift), b = p(u - .046, h, lift), c = p(u, h - .056, lift), d = p(u + .046, h, lift);
     flag.quad(a, side > 0 ? b : d, c, side > 0 ? d : b, gold, L_CLOTH, .93, stitch);
   }
-  S.merge(pedestal, { p: post, ry: yaw });
-  const silkAndPlume = new Soup().merge(flag, { p: post, ry: yaw }).merge(plume, { p: post, ry: yaw });
+  return { pedestal, braces, mount, silk: flag.merge(plume, {}), wine, ochre, stone, wood, metal };
+}
 
-  // Stagger the rear rank sideways so the four silhouettes stay distinct in isometric view.
-  const guard = (outer, front) => {
-    const G = new Soup(), plates = C(0x45464a), edge = C(0xa3a09a), leather = C(0x272427), skin = C(0xad9988);
-    const spear = outer * .46;
-    for (const side of [-1, 1]) {
-      const u = side * .139, v = side * .06 * (front ? 1 : -1);
-      G.box(.156, .12, .217, u, .062, v + .041, leather, wood);
-      G.seg([u, .11, v], [u * .86, .76, 0], .083, .106, wine, { ...cloth, n: 5 });
-      G.box(.132, .235, .076, u, .277, v + .052, plates, metal);
-      for (let i = 0; i < 3; i++) G.box(.215 - i * .015, .086, .28, side * (.129 + i * .022), .78 - i * .079, 0, i ? wine : plates, metal);
-      G.box(.212, .132, .292, side * .242, 1.205, .016, plates, { ...metal, r: [0, 0, -side * .19] });
-      G.box(.176, .04, .299, side * .253, 1.17, .023, edge, metal);
-      const hand = side === outer ? [spear, .98, .18] : [side * .29, .85, .17];
-      G.seg([side * .218, 1.21, -.006], [side * .319, .987, .016], .086, .066, red, { ...cloth, n: 5 });
-      G.seg([side * .319, .987, .016], hand, .067, .058, leather, { ...metal, n: 5 });
-      G.ico(.070, ...hand, skin, { d: 0 });
-    }
-    G.box(.415, .458, .267, 0, 1.01, -.008, wine, cloth);
-    for (let j = 0; j < 4; j++) for (let i = -2; i <= 2; i++)
-      G.box(.079, .076, .052, i * .081, .878 + j * .083, .133, (j + i) % 3 ? plates : edge, metal);
-    G.box(.453, .062, .285, 0, .809, .006, leather, wood);
-    G.box(.101, .073, .020, 0, .824, .159, edge, metal);
-    G.cyl(.113, .08, 0, 1.27, .015, red, { ...cloth, n: 7 });
-    G.box(.188, .182, .172, 0, 1.39, .037, skin);
-    G.add(gDome(7, 3), { s: [.165, .157, .149], p: [0, 1.463, .013], c: plates, ...metal });
-    G.cyl(.172, .039, 0, 1.462, .02, edge, { ...metal, n: 7 });
-    for (const side of [-1, 1]) G.box(.045, .116, .138, side * .133, 1.402, .003, plates, metal);
-    G.seg([0, 1.60, .016], [-outer * .06, front ? 1.78 : 1.73, -.027], .064, .019, red, { ...cloth, n: 5 });
-    G.seg([spear, -.035, .19], [spear, 2.07, .18], .035, .022, COL.woodL, { ...wood, n: 6 });
-    G.cone(.089, .28, spear, 2.18, .18, COL.steel, { ...metal, n: 4 });
-    G.seg([spear, 2.04, .182], [spear - outer * .082, 1.81, .20], .045, .018, red, { ...cloth, n: 5 });
-    return G;
+function buildSongStandard(B) {
+  const end = B.n - 1, x = B.px[end], y = B.py[end], z = B.pz[end];
+  const yaw = PI / 4, q = Math.SQRT1_2;
+  const at = (u, v) => {
+    const gx = x + (u + v) * q, gz = z - 1.72 + (v - u) * q;
+    return [gx, B.heightAt(gx, gz), gz];
   };
+  const post = at(0, 0), brazier = new Soup();
+  const { pedestal, braces, mount, silk, wine, ochre, stone, wood, metal } = makeDragonStandard();
+  const S = new Soup().merge(pedestal, { p: post, ry: yaw });
+  const silkAndPlume = new Soup().merge(silk, { p: post, ry: yaw });
+
+  B.standardPosts = [];
   for (const side of [-1, 1]) for (const front of [true, false]) {
-    const pos = at(side * (front ? 2.29 : 3.42), front ? .64 : -.56);
-    S.merge(guard(side, front), { p: pos, ry: yaw - side * .28, s: front ? 1.10 : 1.04, ao: [0, .45, .75] });
+    const [x, y, z] = at(side * (front ? 2.29 : 3.42), front ? .64 : -.56);
+    B.standardPosts.push({ x, y, z });
   }
 
   const fire = at(-4.28, -.88);

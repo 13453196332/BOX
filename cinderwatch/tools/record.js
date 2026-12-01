@@ -68,6 +68,7 @@ const PAGE = `(() => {
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: 'file://' + ROOT + '/index.html#seed=' + seed + '&manual=1&noscale=1' });
   await sleep(1500);
+  await ev('__cw.UI.setManual(false)');
   if (process.env.PRE) await ev(process.env.PRE + '; 1');
   console.log('canvas', await ev(PAGE));
   const quit = async () => { ws.close(); chrome.kill(); await sleep(200); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { } process.exit(0); };

@@ -1,6 +1,6 @@
 
-const MAP_SCALE = 1.5, BH = 18 * MAP_SCALE, CHUNK = 6, NCH = 2 * BH / CHUNK;
-const CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3, PAD_COUNT = 16;
+const MAP_SCALE = 1.5, BH = 18 * MAP_SCALE, CHUNK = 6;
+const CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3, PAD_COUNT = 20;
 const CAVE_X = -BH + 3.4, GATE_Z = -BH + 6.6;
 
 function segDist(px, pz, ax, az, bx, bz) {
@@ -57,18 +57,18 @@ function polyMinDist(poly, x, z, i0 = 0, i1 = poly.length - 1) {
 }
 
 function tryRoad(rng) {
-  const zc = rng.range(-9.75, 13.5), kx = rng.range(.75, 15.75);
+  const zc = rng.range(-13.5, 13.5), kx = rng.range(.75, 15.75);
   const way = [[-BH + .4, zc], [CAVE_X + 2.6, zc]];
   const endA = [kx, GATE_Z + 7.8], endB = [kx, GATE_Z];
   let cur = way[1], dir = 0;
-  const nMid = rng.int(4, 7);
+  const nMid = rng.int(6, 9);
   const clearOf = (p, upto) => { for (let i = 0; i < upto; i++) if (segDist(p[0], p[1], way[i][0], way[i][1], way[i + 1][0], way[i + 1][1]) < 6.2) return false; return true; };
   for (let k = 0; k < nMid; k++) {
     let ok = false;
     for (let t = 0; t < 30 && !ok; t++) {
-      const a = dir + rng.range(-2.3, 2.3), len = rng.range(8.25, 17.25);
+      const a = dir + rng.range(-2.3, 2.3), len = rng.range(9.5, 19.5);
       const p = [cur[0] + Math.cos(a) * len, cur[1] + Math.sin(a) * len];
-      if (p[0] < -15.75 || p[0] > 21.3 || p[1] < -9.75 || p[1] > 21.3) continue;
+      if (p[0] < -19.3 || p[0] > 21.8 || p[1] < -16 || p[1] > 22) continue;
       if (p[0] + p[1] > 36) continue;
       if (Math.abs(p[0] - kx) < 6.5 && p[1] < -4) continue;
       if (!clearOf(p, way.length - 2)) continue;
@@ -87,7 +87,7 @@ function tryRoad(rng) {
   poly = resample(poly, PATH_STEP);
   poly[poly.length - 1] = [kx, GATE_Z];
   const n = poly.length, L = (n - 1) * PATH_STEP;
-  if (L < 90 || L > 104) return null;
+  if (L < 111 || L > 135) return null;
   const gap = Math.round(10 / PATH_STEP);
   for (let i = 0; i < n; i++) {
     const [x, z] = poly[i], s = i * PATH_STEP;
@@ -256,6 +256,38 @@ function chooseBranch(road, stream, pads) {
     }
   }
   return null;
+}
+
+function bagongLayout(seed, half) {
+  const rng = makeRng(seed * 7919 + 13), zc = 20 + rng.range(-1.2, 1.2), kx = 15 + rng.range(-1.2, 1.2);
+  const cave = { x: -half + 3.4, z: zc }, gate = { x: kx, z: -half + 8 };
+  const pts = catmull([[-half + .4, zc], [cave.x + 3, zc], [-21, 26], [-8, 29], [8, 27],
+    [23, 21], [28, 12], [27, 3], [26, -5], [28, -12], [27, -20], [21, -23], [kx + 1, -24.4], [kx, gate.z]], PATH_STEP);
+  const L = (pts.length - 1) * PATH_STEP;
+  const stream = catmull([[-half - 1, 2.8], [-23, 1.6], [-10, -.7], [4, -1.9], [18, -.6], [28, 1.1], [half + 1, 1.5]], .5);
+  const crossing = path => {
+    for (let j = 0; j < path.length - 1; j++) for (let i = 0; i < stream.length - 1; i++) {
+      const t = segInter(path[j], path[j + 1], stream[i], stream[i + 1]);
+      if (t >= 0) return { i, j, s: (j + t) * PATH_STEP, x: lerp(path[j][0], path[j + 1][0], t), z: lerp(path[j][1], path[j + 1][1], t) };
+    }
+  };
+  const cross = crossing(pts);
+  const west = catmull([[-half + .55, 8.1], [-27, 9], [-19, 9], [-14, 5], [-14, -6], [-8, -10],
+    [0, -15], [1, -21], [4, -26.6], [kx - 5.5, -26.9]], PATH_STEP);
+  const branch = { pts: west, cross: crossing(west) };
+  const pads = [];
+  for (const [lane, path, other] of [[0, pts, west], [1, west, pts]]) for (let i = 28; i < path.length - 17; i += 12) {
+    const [x, z] = path[i], [ax, az] = path[i - 1], [bx, bz] = path[i + 1], len = Math.hypot(bx - ax, bz - az);
+    for (const side of (pads.length % 2 ? [1, -1] : [-1, 1])) {
+      const gx = x - (bz - az) / len * 3.55 * side, gz = z + (bx - ax) / len * 3.55 * side;
+      if (Math.max(Math.abs(gx), Math.abs(gz)) > half - 2.4 || polyMinDist(stream, gx, gz)[0] < 4.5 || polyMinDist(other, gx, gz)[0] < 3.1 || polyMinDist(path, gx, gz)[0] < 2.8) continue;
+      if (pads.some(p => dist2(gx, gz, p.x, p.z) < 4.6 ** 2)) continue;
+      const cov = path.filter(p => dist2(gx, gz, ...p) < 36).length * PATH_STEP;
+      pads.push({ x: gx, z: gz, s: i * PATH_STEP, side, cov, lane });
+      break;
+    }
+  }
+  return { seed, pts, L, cave, gate, kx, stream, cross, branch, pads };
 }
 
 function genLayout(seed, profile) {

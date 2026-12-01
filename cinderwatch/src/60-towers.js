@@ -268,7 +268,10 @@ class Tower {
         const gy = G.B.heightAt(q.x, q.z);
         const stone = this.mounts.thrower === true;
         G.shells.push({ x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: d.dmg[lvl], splash: d.splash[lvl], tower: this, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2, stone });
-        if (stone) fxDust(mz.x, mz.y, mz.z, 5, .4, { speed: 1.25, life: .56, a: .42 });
+        if (stone) {
+          fxDust(mz.x, mz.y, mz.z, 5, .4, { speed: 1.25, life: .56, a: .42 });
+          if (this.headquarters) fxTimed(5, mz.x, mz.y, mz.z, 1.4, 1.4, 3.8, 2.4, 1.1, .9, .28);
+        }
         else {
           const dx = Math.sin(this.gunYaw), dz = Math.cos(this.gunYaw);
           lightFlash(mz.x, mz.y + .2, mz.z, 0xffc880, 420, .16, 15);
@@ -347,6 +350,19 @@ const _ap2 = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 function shootArrow(x, y, z, m, dmg, tower) {
   const dist = Math.hypot(m.x - x, m.z - z), T = clamp(dist / 14, .22, .62), q = aimPoint(m, T, _ap2);
   G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, x, y, z, dx: 0, dy: 0, dz: 1, arc: .25 + dist * .07, alive: true, lI: 22, lCol: 0xff9040, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0 });
+  if (tower?.headquarters) fxTimed(5, x, y, z, 1.05, 1.05, 4.3, 3.1, 1.35, .95, .24);
+}
+
+function headquartersTracer(p, u, stone) {
+  let x = p.x, y = p.y, z = p.z;
+  for (let i = 1; i <= 4; i++) {
+    const v = Math.max(0, u - i * (stone ? .045 : .073));
+    const qx = lerp(p.x0, p.tx, v), qz = lerp(p.z0, p.tz, v);
+    const qy = lerp(p.y0, p.ty, v) + p.arc * 4 * v * (1 - v);
+    const fade = 1 - (i - 1) * .2;
+    FX.segs.push(x, y, z, (stone ? .22 : .14) * fade, qx, qy, qz, 0, 4.3, stone ? 2.2 : 3.1, .9, .92 * fade);
+    x = qx; y = qy; z = qz;
+  }
 }
 function arrowMatrix(x, y, z, dx, dy, dz) { _tq.setFromUnitVectors(_tz, _tv.set(dx, dy, dz).normalize()); return _tm.compose(_tv.set(x, y, z), _tq, _ts.set(1, 1, 1)); }
 function updateProjectiles(dt) {
@@ -359,6 +375,7 @@ function updateProjectiles(dt) {
     const dx = a.x - px, dy = a.y - py, dz = a.z - pz, l = Math.hypot(dx, dy, dz) || 1; a.dx = dx / l; a.dy = dy / l; a.dz = dz / l;
     a.lx = a.x; a.ly = a.y; a.lz = a.z;
     KIT.arrow.put(arrowMatrix(a.x, a.y, a.z, a.dx, a.dy, a.dz), 0, null);
+    if (a.tower?.headquarters) headquartersTracer(a, u, false);
     const hx = a.x + a.dx * .25, hy = a.y + a.dy * .25, hz = a.z + a.dz * .25;
     FX.segs.push(hx, hy, hz, .055, hx - a.dx * .95, hy - a.dy * .95, hz - a.dz * .95, .0, 2.6, 1.05, .25, .85);
     FX.add.push(hx, hy, hz, .3, .3, 0, 0, 3.6, 1.9, .5, 1, 0, 0, 0, 0); FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 1, .45, .12, .22, 2, 0, 0, 0);
@@ -367,6 +384,7 @@ function updateProjectiles(dt) {
       a.alive = false; swapRemove(A, i);
       if (m && !m.dead && m.hp > 0 && dist2(a.tx, a.tz, m.x, m.z) < 1.0) {
         fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, .4, { size: .055, grav: 6 }); fxTimed(2, a.x, a.y, a.z, .9, .9, 1.6, .8, .25, .8, .12);
+        if (a.tower?.headquarters) fxTimed(5, a.x, a.y, a.z, 1.22, 1.22, 4.8, 3.1, 1.25, .9, .24);
         sfx('arrowHit', a.x, a.z, .55, rnd()); hitMonster(m, a.dmg, 'arrow', a.dx, a.dz, a.tower);
       } else if (!m || !m.fly) {
         const gy = B.heightAt(a.x, a.z);
@@ -385,7 +403,8 @@ function updateProjectiles(dt) {
   for (let i = Sh.length - 1; i >= 0; i--) {
     const s = Sh[i]; s.t += dt; const u = Math.min(1, s.t / s.T);
     s.x = lerp(s.x0, s.tx, u); s.z = lerp(s.z0, s.tz, u); s.y = lerp(s.y0, s.ty, u) + s.arc * 4 * u * (1 - u);
-    const scale = s.stone ? 1.6 : 1;
+    const scale = s.stone ? (s.tower?.headquarters ? 2.25 : 1.6) : 1;
+    if (s.stone && s.tower?.headquarters) headquartersTracer(s, u, true);
     _tm.compose(_tv.set(s.x, s.y, s.z), _tq.setFromAxisAngle(_tz, s.t * 9), _ts.set(scale, scale, scale));
     if (s.stone) KIT.rubble.put(_tm, 0, null);
     else {
@@ -398,7 +417,11 @@ function updateProjectiles(dt) {
 }
 function explodeAt(x, y, z, dmg, splash, tower, stone) {
   const sc = splash / 1.7;
-  if (stone) fxDust(x, y, z, 9, .88 * sc, { speed: 2.4, life: .8, a: .55 });
+  if (stone) {
+    const objective = tower?.headquarters;
+    fxDust(x, y, z, objective ? 18 : 9, (objective ? 1.4 : .88) * sc, { speed: 2.4, life: objective ? 1 : .8, a: .55 });
+    if (objective) fxTimed(4, x, y + .06, z, splash * 2.4, splash * 2.4, 3.4, 2.2, 1.0, .95, .48, { ground: true });
+  }
   else fxExplosion(x, y, z, sc);
   FX.decals.add(G.B.heightAt, x, z, splash * 1.2, .016, .013, .011, .85, 45);
   sfx('explode', x, z, 1, clamp(sc - .6, 0, 1));

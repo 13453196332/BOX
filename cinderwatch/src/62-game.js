@@ -20,12 +20,12 @@ function waveMenu(k, level) {
   }
   return menu;
 }
-const OUTPOST_OFFICERS = { ashen: 'puluhun', frost: 'mawu', fen: 'salihe', ember: 'hanchang' };
+const OUTPOST_OFFICERS = { bagong: 'puluhun', ashen: 'puluhun', frost: 'mawu', fen: 'salihe', ember: 'hanchang' };
 function bossType() {
   const { key, boss } = G.B.bio;
-  if (key === 'dunes') return G.level >= 4 ? 'loushi' : 'giant';
-  if (key === 'ashen' && G.loushiDefeated) return 'huonu';
-  return OUTPOST_OFFICERS[key] || boss[Math.floor(G.level / BIOMES.length) % boss.length];
+  if (key === 'dunes') return 'loushi';
+  if ((key === 'bagong' || key === 'ashen') && G.loushiDefeated) return 'huonu';
+  return OUTPOST_OFFICERS[key] || boss[Math.floor(G.level / CAMPAIGN.length) % boss.length];
 }
 function buildWave(k, level) {
   const q = [], boss = k === 5, lv = 1 + .25 * level, roster = boardRoster();
@@ -58,9 +58,14 @@ function buildWave(k, level) {
     t += rr(1.1, 2.3) * (boss ? 1.5 : 1);
   }
   q.sort((a, b) => a.t - b.t);
-  if (level * 5 + k >= 6) {
+  const dualLane = G.B.reinforcement.path.independent;
+  if (dualLane || level * 5 + k >= 6) {
     let regular = 0;
-    for (const enemy of q) if (!SONG_MON[enemy.type]?.boss && enemy.entry === undefined) enemy.entry = regular++ % 5 < 3 ? 0 : 1;
+    for (const enemy of q) {
+      if (SONG_MON[enemy.type]?.boss || enemy.entry !== undefined) continue;
+      enemy.entry = dualLane ? regular % 2 : regular % 5 < 3 ? 0 : 1;
+      regular++;
+    }
   }
   return q;
 }
@@ -69,13 +74,13 @@ function startWave() {
   G.k = G.k % 5 + 1; G.queue = buildWave(G.k, G.level); if (waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} } G.waveT = 0; G.spawning = true; G.bossWave = G.k === 5; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
   sfx(G.bossWave ? 'hornBoss' : 'horn', G.B.cave.x, G.B.cave.z, 1.1);
   const entry = G.B.reinforcement;
-  const opening = waveNumber() >= 6 && !entry.warned;
+  const opening = !entry.warned && G.queue.some(e => e.entry === 1);
   if (opening) {
     entry.warned = true;
     sfx('horn', entry.x, entry.z, .85);
     fxDust(entry.x + (G.B.mirrored ? 0 : 1.4), entry.y, entry.z + (G.B.mirrored ? 1.4 : 0), 12, .76);
   }
-  const suffix = opening ? ' · 两路来敌' : G.bossWave ? ' · ' + monsterVisualName(bossType()) : '';
+  const suffix = opening ? (entry.path.independent ? ' · 东西双线渡淮' : ' · 两路来敌') : G.bossWave ? ' · ' + monsterVisualName(bossType()) : G.k === 1 ? ' · ' + G.B.bio.enemyStart.name + '出兵' : '';
   UI.banner(waveLabel(waveNumber()) + suffix, opening || G.bossWave ? 3.6 : 2.2, G.bossWave);
 }
 function endWave() {
@@ -105,7 +110,7 @@ function updateWaves(dt) {
     }
   } else if (G.bossWave) {
     G.clearT += dt;
-    if (!G.mons.some(m => !m.dead) || G.clearT > 40) { setPhase('clear'); }
+    if (!G.mons.some(m => !m.dead) || (!B.reinforcement.path.independent && G.clearT > 40)) { setPhase('clear'); }
   } else {
     G.nextIn -= dt;
     if (G.nextIn <= 0) startWave();
@@ -117,7 +122,7 @@ function callWaveEarly() { if (G.phase === 'play' && !G.spawning && !G.bossWave 
 function padCoverage(pad, range, air) {
   const B = G.B; let c = 0; const r2 = range * range;
   for (let i = 0; i < B.n; i += 2) if (dist2(pad.x, pad.z, B.px[i], B.pz[i]) < r2) c += PATH_STEP * 2;
-  if (G.level > 0) {
+  if (G.level > 0 || B.reinforcement.path.independent) {
     const branch = B.reinforcement.path;
     for (let i = 0; i < branch.n - 1; i += 2) {
       if (dist2(pad.x, pad.z, branch.px[i], branch.pz[i]) < r2) c += PATH_STEP * .8;
@@ -208,7 +213,7 @@ function startCrumble() {
     if (best) best.mesh.attach(t.group);
   }
   for (const f of B.flames) removeFlame(f); B.flames.length = 0;
-  for (const p of B.pieces) { p.t = 0; p.delay = .25 + rnd() * .9 + sat(.5 - (p.cx + p.cz) / (4 * BH)) * 1.3 + (p.kind !== 'chunk' ? .2 : 0); p.vy = 0; }
+  for (const p of B.pieces) { p.t = 0; p.delay = .25 + rnd() * .9 + sat(.5 - (p.cx + p.cz) / (4 * B.half)) * 1.3 + (p.kind !== 'chunk' ? .2 : 0); p.vy = 0; }
   FX.groundAt = () => -500; clearFX(); setBoardCasting(B, true);
   sfx('crumble', 0, 0, 1.3); FX.shake = 1.2;
 }
@@ -218,7 +223,7 @@ function startRise() {
   const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++);
   R.scene.add(B.group); activateBoard(B, false);
   setBoardCasting(B, true);
-  for (const p of B.pieces) { p.t = 0; p.delay = sat(.5 + (p.cx + p.cz) / (4 * BH)) * 1.7 + rnd() * .25 + (p.kind === 'chunk' ? 0 : 2.0 + rnd() * .3); p.mesh.visible = false; }
+  for (const p of B.pieces) { p.t = 0; p.delay = sat(.5 + (p.cx + p.cz) / (4 * B.half)) * 1.7 + rnd() * .25 + (p.kind === 'chunk' ? 0 : 2.0 + rnd() * .3); p.mesh.visible = false; }
   sfx('rise', 0, 0, 1.2); UI.banner(B.bio.name, 3.6, false);
 }
 function activateBoard(B, lit) {
@@ -233,10 +238,12 @@ function activateBoard(B, lit) {
 function beginBattle(first) {
   const B = G.B;
   resetHeroes(B);
+  G.maxLives = HQ_HEALTH[HERO.level];
   G.lives = G.maxLives; G.gold = 300 + 80 * G.level; G.bountyMul = 1 + .18 * G.level; G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.queue = []; AI.think = .15; AI.wait = 0;
   const n = 4 + Math.min(3, G.level);
   for (let i = 0; i < n; i++) spawnMonster(i === n - 1 && G.level > 0 ? 'knight' : 'skel', { s: B.cave.s + 2.2 + i * 1.15, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
   G.phase = 'play'; G.phaseT = 0;
+  initHeadquartersDefense(B);
 }
 function updatePhase(dt) {
   G.phaseT += dt; const B = G.B, t = G.phaseT;
@@ -251,7 +258,7 @@ function updatePhase(dt) {
   if (G.phase === 'clear') { if (t > 2.6) setPhase('crumble'); }
   else if (G.phase === 'defeat') {
     for (const tw of G.towers) { tw.em.on = damp(tw.em.on, 0, 1.5 + tw.idx * .15, dt); if (tw.flame) tw.flame.on = tw.em.on; if (tw.flame2) tw.flame2.on = tw.em.on; }
-    if (t > 4.4) { G.level = 0; G.loushiDefeated = false; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('crumble'); }
+    if (t > 4.4) { G.boardIndex = B.index; G.advance = false; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('crumble'); }
   } else if (G.phase === 'crumble') {
     let done = true;
     for (const p of B.pieces) {

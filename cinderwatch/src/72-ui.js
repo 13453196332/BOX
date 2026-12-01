@@ -2,7 +2,7 @@
 const UI = (() => {
   const U = {
     ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, idle: 99, mx: -1, my: -1, inside: false,
-    btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: false, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,
+    btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: true, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,
     touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, wake: null, panning: false,
     hud: [], tips: [], tip: null, keys: new Set(), vvT: 0, vvN: 0,
   };
@@ -75,10 +75,12 @@ const UI = (() => {
       m.frustumCulled = false; m.visible = false; m.renderOrder = 6; m.seg = seg; R.scene.add(m); return m;
     };
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
+    U.heroRing = mk(32, new THREE.Color(.7, 2.1, 1.4));
+    U.heroTarget = mk(32, new THREE.Color(.7, 2.1, 1.4));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
     window.addEventListener('pointerdown', e => {
-      if (MAP_PICKER.active() || audioDialog.open || heroPanel.contains(e.target)) return;
+      if (MAP_PICKER.active() || audioDialog.open || heroDock.contains(e.target)) return;
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
       U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y });
       audioGesture();
@@ -110,7 +112,7 @@ const UI = (() => {
     window.addEventListener('pointerleave', () => { if (!U.ptrs.size) U.inside = false; });
     document.addEventListener('mouseleave', () => { if (!U.ptrs.size) U.inside = false; });
     window.addEventListener('wheel', e => { if (MAP_PICKER.active() || audioDialog.open) return; const [x, y] = pos(e), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; camZoomTo(camZoomNow() * Math.exp(-clamp(d, -160, 160) * (e.ctrlKey ? .012 : .0024)), x, y, 16); e.preventDefault(); }, { passive: false });
-    const stop = e => { if (!MAP_PICKER.active() && !audioDialog.open && !heroPanel.contains(e.target) && e.cancelable) e.preventDefault(); };
+    const stop = e => { if (!MAP_PICKER.active() && !audioDialog.open && !heroDock.contains(e.target) && e.cancelable) e.preventDefault(); };
     for (const ev of ['touchmove', 'touchcancel', 'dblclick', 'gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, stop, { passive: false });
     document.addEventListener('touchstart', e => {
       stop(e); const n = e.touches.length;
@@ -128,14 +130,14 @@ const UI = (() => {
       if (PAN[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
-      if (e.target instanceof HTMLElement && heroPanel.contains(e.target) && (k === ' ' || k === 'Enter')) return;
+      if (e.target instanceof HTMLElement && heroDock.contains(e.target) && (k === ' ' || k === 'Enter')) return;
       if (heroKeys[k] && HERO.recruited.has(heroKeys[k])) { useHero(heroKeys[k]); e.preventDefault(); }
       else if (!e.ctrlKey && !e.metaKey && !e.altKey && Object.hasOwn(heroPostKeys, k.toLowerCase())) {
-        selectHeroPost(heroPostKeys[k.toLowerCase()]); e.preventDefault();
+        selectHero(heroPostKeys[k.toLowerCase()]); e.preventDefault();
       }
       else if (k >= '1' && k <= '4') { pickKind(TOWER_KINDS[+k - 1]); e.preventDefault(); }
       else if (k === ' ' || k === 'Enter') { callWave(); e.preventDefault(); }
-      else if (k === 'Escape') { HERO.aim = null; HERO.noteUntil = 0; U.closeMenu(); }
+      else if (k === 'Escape') { clearHeroSelection(); U.closeMenu(); }
       else if ((k === 'l' || k === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) { MAP_PICKER.open(); e.preventDefault(); }
       else if (k === 'u' || k === 'U') { if (U.menu?.headquarters) doHeadquartersUpgrade(); else { const t = (U.menu && U.menu.tower) || (U.hover && U.hover.tower); if (t) { touchInput(); doUpgrade(t); } } }
       else if (k === 'x' || k === 'X' || k === 'Delete' || k === 'Backspace') { const t = U.menu && U.menu.tower; if (t) { touchInput(); if (U.menu.sellArm) doSell(t); else { U.menu.sellArm = true; sfx('uiHover', t.x, t.z, .8); } } }
@@ -189,12 +191,12 @@ const UI = (() => {
   function doBuild(pad, kind) { touchInput(); if (buildTower(pad, kind, true)) { sfx('uiClick', pad.x, pad.z, .8); buzz(12); U.menu = null; U.armed = null; return true; } deny(); return false; }
   function doUpgrade(t) { if (upgradeTower(t, true)) { sfx('uiClick', t.x, t.z, .8); buzz(12); U.menu = null; return true; } deny(); return false; }
   function doHeadquartersUpgrade() {
-    if (HERO.level >= 3 || G.paused) return;
+    if (HERO.level >= 3 || G.paused || G.B.hqBuild) return;
     touchInput();
     if (!upgradeHeadquarters()) { deny(); return; }
     buzz(12);
     U.menu = null;
-    heroNote('大本营已升级 · 可招募一名武将');
+    heroNote(`${objectiveName(G.B)}已升级 · 可招募一名武将`);
   }
   function doSell(t) { if (sellTower(t)) { U.menu = null; return true; } return false; }
   function pickKind(kind) {
@@ -217,11 +219,44 @@ const UI = (() => {
     }
     return best ? { pad: best, tower: best.tower } : null;
   }
+  function pickGround(x, y) {
+    const { cam, dw, dh } = R, B = G.B, BH = B.half;
+    _o.set(x / dw * 2 - 1, 1 - y / dh * 2, -1).unproject(cam);
+    cam.getWorldDirection(_d);
+    // Clip the view ray to the battlefield before looking for the first terrain crossing.
+    let lo = 0, end = cam.far - cam.near;
+    for (const axis of ['x', 'z']) {
+      const o = _o[axis], d = _d[axis];
+      if (Math.abs(d) < 1e-8) {
+        if (Math.abs(o) > BH) return null;
+        continue;
+      }
+      const a = (-BH - o) / d, b = (BH - o) / d;
+      lo = Math.max(lo, Math.min(a, b));
+      end = Math.min(end, Math.max(a, b));
+    }
+    if (lo >= end) return null;
+    const above = t => _o.y + _d.y * t - B.heightAt(_o.x + _d.x * t, _o.z + _d.z * t);
+    if (above(lo) < 0) return null;
+    while (lo < end) {
+      let hi = Math.min(lo + CELL * .5, end);
+      if (above(hi) > 0) { lo = hi; continue; }
+      for (let i = 0; i < 10; i++) {
+        const mid = (lo + hi) * .5;
+        if (above(mid) > 0) lo = mid; else hi = mid;
+      }
+      const wx = clamp(_o.x + _d.x * hi, -BH, BH), wz = clamp(_o.z + _d.z * hi, -BH, BH);
+      return { x: wx, y: B.heightAt(wx, wz), z: wz };
+    }
+    return null;
+  }
   function onTap(x, y, held) {
     const now = performance.now();
     const b = held && inRect(held, x, y, U.touch ? 44 : 8) ? held : btnAt(x, y); if (b) { if (!b.hud) touchInput(); b.fn(); return; }
     if (inRect(U.menuRect, x, y, 0)) return;
     if (heroTap(x, y, U.touch)) return;
+    const hero = pickHero(x, y, U.touch);
+    if (hero && selectHero(hero.id)) { U.lastTap.t = -9; return; }
     const base = pickHeadquarters(x, y, U.touch);
     if (base) {
       touchInput(); U.armed = null; U.lastTap.t = -9;
@@ -237,6 +272,15 @@ const UI = (() => {
       U.menu = { pad: h.pad, tower: h.tower, t: 0, focus: 0, sel: null, sellArm: false }; U.armed = null; sfx('uiHover', h.pad.x, h.pad.z, .9); buzz(6); return;
     }
     if (U.menu || U.armed) { U.menu = null; U.armed = null; U.lastTap.t = -9; return; }
+    const selected = selectedHero();
+    if (selected) {
+      U.lastTap.t = -9;
+      if (!G.paused) {
+        const point = pickGround(x, y);
+        if (point) { orderHeroMove(selected, point); buzz(6); }
+      }
+      return;
+    }
     if (now - U.lastTap.t < 330 && Math.hypot(x - U.lastTap.x, y - U.lastTap.y) < 40 * (R.dpr || 1)) { U.lastTap.t = -9; if (CAM.man && CAM.mzoom > 1.3) camReset(); else camZoomTo(Math.max(1.9, (CAM.man ? CAM.mzoom : CAM.zoom) * 1.6), x, y); }
     else { U.lastTap.t = now; U.lastTap.x = x; U.lastTap.y = y; }
   }
@@ -272,7 +316,7 @@ const UI = (() => {
     U.idle += dt; U.moved += dt; U.hurt = Math.max(0, U.hurt - dt * 1.6); U.goldBump = Math.max(0, U.goldBump - dt * 5); U.deny = Math.max(0, U.deny - dt * 3); U.titleT += dt; U.slainBump = Math.max(0, U.slainBump - dt * 4);
     if (G.slain !== U.lastSlain) { U.lastSlain = G.slain; U.slainBump = 1; }
     { const dpr = R.dpr || 1, iw = n => PX.iconSize(n)[0], m3 = PX.measure('000'); let sc = Math.max(2, Math.round(clamp(Math.min(R.cssH / 430, R.cssW / 225), 1.6, 4) * dpr));
-      let st = 4; for (const [ic, v] of [['flame', G.lives], ['coin', Math.floor(U.goldShown)], ['skull', G.slain]]) st += iw(ic) + 8 + Math.max(PX.measure('' + v), m3);
+      let st = 4; for (const [ic, v] of [['flame', `${G.lives}/${G.maxLives}`], ['coin', Math.floor(U.goldShown)], ['skull', G.slain]]) st += iw(ic) + 8 + Math.max(PX.measure('' + v), m3);
       const cm = Math.max(iw('helm') + 3 + PX.measure('自动指挥'), PX.measure('点地基接管')) + 12, minS = Math.max(2, Math.ceil(1.3 * dpr));
       while (sc > minS && (st + cm + 13) * sc + R.safe[0] + R.safe[2] > R.dw) sc--;
       U.s = sc; }
@@ -294,7 +338,14 @@ const UI = (() => {
       if (tgt.headquarters) U.rangeMesh.visible = false;
       else { setRing(U.rangeMesh, pad.x, pad.z, range, .07); U.rangeMesh.material.opacity = .34; }
     } else { U.padMesh.visible = false; U.rangeMesh.visible = false; }
-    R.canvas.style.cursor = U.panning ? 'grabbing' : (U.hotBtn || U.hover || U.hudHot) ? 'pointer' : 'default';
+    const hero = selectedHero();
+    U.heroRing.visible = U.heroTarget.visible = false;
+    if (hero) {
+      setRing(U.heroRing, hero.x, hero.z, .76, .1);
+      if (hero.destination) setRing(U.heroTarget, hero.destination.x, hero.destination.z, .4, .13);
+    }
+    const heroHover = U.inside && !U.touch && !U.panning && !HERO.aim && pickHero(U.mx, U.my, false);
+    R.canvas.style.cursor = U.panning ? 'grabbing' : (U.hotBtn || U.hover || U.hudHot || heroHover) ? 'pointer' : hero && !G.paused ? 'crosshair' : 'default';
   }
 
   function draw() {
@@ -302,6 +353,13 @@ const UI = (() => {
     updateHeroPanel();
     c.clearRect(0, 0, W, H); U.btns.length = 0; let hot = null;
     const pix = Math.max(1, Math.round(R.dh / R.ih));
+    if (G.phase === 'play') {
+      const { x, y, z } = G.B.cave.label, p = proj(x, y, z), name = G.B.bio.enemyStart.name;
+      const half = tw(name) / 2 + 4 * s;
+      if (p.x >= half && p.x <= W - half && p.y > R.safe[1] + 28 * s && p.y < H - LH - 24 * s) {
+        text(name, p.x, p.y, '#e6baa0', { align: 'c', outline: COLR.dark });
+      }
+    }
     for (const b of G.hbars) {
       const p = proj(b.x, b.y, b.z), w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
       if (x < -w || x > W || y < 0 || y > H) continue;
@@ -313,7 +371,7 @@ const UI = (() => {
     }
     const [iL, iT, iR, iB] = R.safe, Wr = W - iR, Hb = H - iB, tch = U.touch, mouse = U.inside && !tch && !U.panning;
     const over = (x, y, w, h) => mouse && U.mx >= x && U.mx <= x + w && U.my >= y && U.my <= y + h;
-    const stats = [['flame', '' + G.lives, U.hurt > 0 ? COLR.red : COLR.tx], ['coin', '' + Math.floor(U.goldShown), U.deny > 0 ? COLR.red : (U.goldBump > 0 ? '#ffe2a0' : COLR.tx)], ['skull', '' + G.slain, U.slainBump > .5 ? '#ffffff' : COLR.tx]];
+    const stats = [['flame', `${G.lives}/${G.maxLives}`, U.hurt > 0 ? COLR.red : COLR.tx], ['coin', '' + Math.floor(U.goldShown), U.deny > 0 ? COLR.red : (U.goldBump > 0 ? '#ffe2a0' : COLR.tx)], ['skull', '' + G.slain, U.slainBump > .5 ? '#ffffff' : COLR.tx]];
     let wS = pad; for (const st of stats) wS += PX.iconSize(st[0])[0] * s + 2 * s + Math.max(tw(st[1]), tw('000')) + 6 * s; wS += pad - 6 * s;
     const hS = 10 * s + pad * 2 - 2 * s, x0 = 5 * s + iL, y0 = 5 * s + iT + U.insetTop;
     plate(x0, y0, wS, hS, U.hurt > 0 ? { bd: COLR.red } : {});
@@ -384,7 +442,7 @@ const UI = (() => {
     } else U.followRect = null;
     const cornersInUse = U.hud.slice(cornerStart).sort((a, b) => b.y - a.y);
     const previousLift = (U.heroDockLift || 0) * dpr;
-    const dockBoxes = [heroPanel, heroStatus].filter(el => !el.hidden).map(el => {
+    const dockBoxes = [heroPanel, heroFeedback].filter(el => !el.hidden).map(el => {
       const box = el.getBoundingClientRect();
       return { left: box.left * dpr, right: box.right * dpr,
         top: box.top * dpr + previousLift, bottom: box.bottom * dpr + previousLift };
@@ -487,12 +545,13 @@ const UI = (() => {
       } else {
         const headquarters = m.headquarters, t = m.tower;
         const level = headquarters ? HERO.level - 1 : t.lvl;
-        const name = headquarters ? '大本营' : towerVisualCopy(t.kind).name;
+        const name = headquarters ? objectiveName(G.B) : towerVisualCopy(t.kind).name;
         const maxed = level >= 2;
         const upc = maxed ? 0 : headquarters ? HQ_UPGRADES[HERO.level] : t.def.cost[level + 1];
-        const can = !maxed && G.gold >= upc && (headquarters ? !G.paused : t.state === 'active');
+        const building = headquarters && G.B.hqBuild;
+        const can = !maxed && G.gold >= upc && (headquarters ? !G.paused && !building : t.state === 'active');
         const refund = headquarters ? 0 : Math.round(t.spent * .6);
-        const ul = maxed ? '已满级' : '升级 ' + upc;
+        const ul = building ? '升级中' : maxed ? '已满级' : '升级 ' + upc;
         const sl = m.sellArm ? '确认 +' + refund : '出售 +' + refund;
         const iw9 = 9 * s, bh = (tch ? 24 : 15) * s, by0 = Math.round((bh - LH) / 2);
         const buttonWidth = headquarters ? tw(ul) : Math.max(tw(ul), tw(sl), tw('确认 +' + refund));
@@ -500,10 +559,10 @@ const UI = (() => {
         let stats;
         if (headquarters) {
           stats = [
-            { text: '每级可招募一名武将', color: COLR.tx },
+            { text: `生命 ${G.lives}/${G.maxLives} · ${HQ_DEFENSE[headquartersDefenseKind(G.B)].name}`, color: COLR.tx },
             { text: `已招募 ${HERO.recruited.size} / ${HERO.level}`, color: COLR.dim },
           ];
-          if (!maxed) stats.push({ text: '下级开放一个武将席位', color: COLR.ok });
+          if (!maxed) stats.push({ text: `下级：生命 +${HQ_HEALTH[HERO.level + 1] - G.maxLives} · 武将 +1`, color: COLR.ok });
         } else {
           const d = t.def, L1 = level + 1, guard = t.kind === 'guard', songGuard = guard && G.B.bio.song;
           const formation = lvl => SONG_FORMATIONS[lvl].map(role => SONG_DEFENDERS[role].name).join('、');
@@ -521,7 +580,7 @@ const UI = (() => {
         const bwf = headquarters ? wP - mp * 2 : Math.floor((wP - mp * 2 - 3 * s) / 2);
         const r = button(px + mp, by, bwf, bh, 'up', can, headquarters ? doHeadquartersUpgrade : () => doUpgrade(t), null, false);
         PX.icon(c, 'upgrade', px + mp + 4 * s, by + by0 + r.dy, s, can ? 1 : .4);
-        text(ul, px + mp + 4 * s + iw9 + 3 * s, by + by0 + r.dy, can ? COLR.tx : (maxed ? COLR.dim : COLR.red));
+        text(ul, px + mp + 4 * s + iw9 + 3 * s, by + by0 + r.dy, building ? COLR.amber : can ? COLR.tx : maxed ? COLR.dim : COLR.red);
         if (!headquarters) {
           const sale = button(px + mp + bwf + 3 * s, by, bwf, bh, 'sell', true, () => { if (!m.sellArm) { m.sellArm = true; sfx('uiHover', t.x, t.z, .8); } else { buzz(16); doSell(t); } }, null, m.sellArm);
           PX.icon(c, 'sell', px + mp + bwf + 7 * s, by + by0 + sale.dy, s);
@@ -538,7 +597,7 @@ const UI = (() => {
       if (a > 0) {
         const t1 = document.title, maxW = boxW - pad * 4;
         const sc = Math.max(1, Math.min(s * 2, Math.floor(maxW / PX.measure(t1))));
-        const subtitle = G.B.bio.chapter || (G.B.bio.standard ? '大道所在，官家所在' : '自动布防，可随时接管'), full = G.B.bio.name + ' · ' + subtitle;
+        const subtitle = G.B.bio.chapter || (G.B.bio.standard ? '大道所在，官家所在' : ''), full = subtitle ? G.B.bio.name + ' · ' + subtitle : G.B.bio.name;
         const t2 = tw(full) > maxW ? [G.B.bio.name, ...wrap(subtitle, maxW)] : [full];
         if (G.best > 5) t2.push(...wrap('最佳纪录：' + waveLabel(G.best), maxW));
         let w = PX.measure(t1) * sc; for (const l of t2) w = Math.max(w, tw(l)); w += pad * 4; const h = PX.LINE * sc + LH * t2.length + pad * 2 + 2 * s, yy = yUp - h - 4 * s;

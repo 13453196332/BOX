@@ -42,10 +42,13 @@ void main(){
 }
 
 function buildBoard(seed, index) {
-  const bio = biomeFor(index), RL = bio.relief, plain = bio.plain, deck = bio.standard, ashenFord = bio.key === 'ashen';
+  const bio = biomeFor(index), RL = bio.relief, plain = bio.plain, ashenFord = bio.key === 'ashen';
+  const huai = bio.battlefield === 'bagong', deck = bio.standard || huai;
+  const BH = bio.half ?? MAP_SCALE * 18, NCH = 2 * BH / CHUNK;
   const route = plain ? 'ravine' : bio.standard ? 'fen' : bio.battlefield;
-  let lay = null, ls = seed;
+  let lay = huai ? bagongLayout(seed, BH) : null, ls = seed;
   while (!lay) { lay = genLayout(ls, route); ls += 101; }
+  const CAVE_X = lay.cave.x, GATE_Z = lay.gate.z;
   applyBiomePalette(bio);
   const rng = makeRng(seed * 9176 + 11); soupRng = makeRng(seed * 131 + 5);
   const sd = (seed * 53) % 997;
@@ -64,6 +67,7 @@ function buildBoard(seed, index) {
       h += 1.25 * smooth(8, -8, z);
     }
     if (huolu) h += 1.15 * smooth(1.5, -8.5, z);
+    if (huai) h += bagongRidge(x, z);
     return h;
   };
 
@@ -78,8 +82,9 @@ function buildBoard(seed, index) {
     let k = 0; for (let u = 0; u < sn; u++) { swl[u] = lerp(wlS, wlE, u / (sn - 1)); k = Math.min(k, hBase(SP[u][0], SP[u][1]) - .38 - swl[u]); }
     for (let u = 0; u < sn; u++) swl[u] += k; }
   const ci0 = lay.cross?.j ?? -1, wlc = swl[lay.cross?.i] ?? 0;
-  if (deck) { const need = Math.max(.4, wlc + 1.0 - py[ci0]); for (let i = 0; i < n; i++) py[i] += need * smooth(3.6, .7, Math.abs(i - ci0) * PATH_STEP); }
-  const bridgeLo = ci0 - 13, bridgeHi = ci0 + 14, deckLift = .035;
+  if (deck) { const need = Math.max(.4, wlc + 1.0 - py[ci0]); for (let i = 0; i < n; i++) py[i] += need * smooth(huai ? 6 : 3.6, huai ? 3.4 : .7, Math.abs(i - ci0) * PATH_STEP); }
+  const bridgeLo = ci0 - (huai ? 17 : 13), bridgeHi = ci0 + (huai ? 18 : 14), deckLift = .035;
+  const riverEdge = huai ? bio.riverHalf + .85 : 2.3;
   const bank = lay.fenBank;
   if (bank) for (let i = bank.lo - 8; i <= Math.min(n - 1, bank.hi + 8); i++) {
     const blend = smooth(bank.lo - 8, bank.lo + 3, i) * smooth(bank.hi + 8, bank.hi - 2, i);
@@ -111,8 +116,11 @@ function buildBoard(seed, index) {
   const padHeights = plain ? py.slice() : py;
   if (plain) for (let i = 0; i < n; i++) py[i] -= 1.8 * ravineGrade(i);
 
-  const pads = lay.pads.map(p => ({ x: p.x, z: p.z, s: p.s, cov: p.cov, y: 0 }));
-  for (const p of pads) p.y0 = padHeights[clamp(Math.round(p.s / PATH_STEP), 0, n - 1)] + .05;
+  const pads = lay.pads.map(p => ({ x: p.x, z: p.z, s: p.s, cov: p.cov, lane: p.lane, y: 0 }));
+  for (const p of pads) {
+    const spot = p.lane ? lay.branch.pts[Math.round(p.s / PATH_STEP)] : null;
+    p.y0 = (spot ? hBase(...spot) : padHeights[clamp(Math.round(p.s / PATH_STEP), 0, n - 1)]) + .05;
+  }
   // Keep the height field in generation space when finalizeBoard mirrors the gameplay pads.
   const groundPads = pads.map(({ x, z, y0 }) => ({ x, z, y0 }));
 
@@ -133,13 +141,18 @@ function buildBoard(seed, index) {
     let h = hBase(x, z);
     const ds = dfAt(dStr, x, z);
     if (!plain && sn) {
-      if (ds < 3.6) { const wl = swl[idxAt(iStr, x, z)]; h = Math.max(h, lerp(h, wl + .3, smooth(3.6, 2.3, ds) * smooth(.8, 1.5, ds))); }
-      if (ds < 2.3) h = lerp(h, swl[idxAt(iStr, x, z)] - .34, smooth(2.2, .6, ds));
+      if (huai) {
+        const wl = swl[idxAt(iStr, x, z)], w = bio.riverHalf;
+        h = lerp(h, wl - .72, smooth(w + 1.25, w - .45, ds));
+      } else {
+        if (ds < 3.6) { const wl = swl[idxAt(iStr, x, z)]; h = Math.max(h, lerp(h, wl + .3, smooth(3.6, 2.3, ds) * smooth(.8, 1.5, ds))); }
+        if (ds < 2.3) h = lerp(h, swl[idxAt(iStr, x, z)] - .34, smooth(2.2, .6, ds));
+      }
       const dsrc = Math.hypot(x - sourceX, z - sourceZ); if (dsrc < 2.7) h = lerp(h, swl[0] - .34, smooth(2.7, 1.2, dsrc));
     }
     const dr = dfAt(dRoad, x, z);
     if (dr < ROAD_HALF + 3.2) {
-      const w = plain ? smooth(ROAD_HALF + 2.7, 1.52, dr) : smooth(ROAD_HALF + 3.2, ROAD_HALF + .4, dr) * smooth(.9, 2.3, ds);
+      const w = plain ? smooth(ROAD_HALF + 2.7, 1.52, dr) : smooth(ROAD_HALF + 3.2, ROAD_HALF + .4, dr) * smooth(.9, riverEdge, ds);
       h = lerp(h, py[idxAt(iRoad, x, z)] - (plain ? .08 : 0), w); if (!plain && dr < ROAD_HALF - .15 && ds > 2.3) h -= .07;
     }
     for (const p of groundPads) { const d = Math.hypot(x - p.x, z - p.z); if (d < 2.7) h = lerp(h, p.y0, smooth(2.7, 1.5, d)); }
@@ -352,7 +365,7 @@ function buildBoard(seed, index) {
       if (u === last) { const a = SP[u - 1], t = Math.abs(x) > BH ? (BH - Math.abs(a[0])) / (Math.abs(x) - Math.abs(a[0])) : (BH - Math.abs(a[1])) / (Math.abs(z) - Math.abs(a[1])); x = a[0] + (x - a[0]) * t; z = a[1] + (z - a[1]) * t; }
       const a = SP[Math.max(0, u - 1)], b = SP[Math.min(sn - 1, u + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
       const baseWidth = .72 + .12 * Math.sin(u * .7) + .9 * smooth(3, 0, u * .5);
-      const w = ford ? ford.width(u, baseWidth) : baseWidth;
+      const w = huai ? bio.riverHalf + .16 * Math.sin(u * .13) : ford ? ford.width(u, baseWidth) : baseWidth;
       sv.push([x, swl[u], z, -dz / l * w, dx / l * w, u * .5, w]);
     }
     for (let u = 0; u < sv.length - 1; u++) {
@@ -378,13 +391,14 @@ function buildBoard(seed, index) {
   }
 
   const B = {
-    seed, index, lay, L, n, px, pz, py, tx, tz, pads, kx, zc, keepY, heightAt, hAt, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
+    seed, index, half: BH, lay, L, n, px, pz, py, tx, tz, pads, kx, zc, keepY, heightAt, hAt, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
     dRoadAt: (x, z) => dfAt(dRoad, x, z), dStrAt: (x, z) => dfAt(dStr, x, z), cross: lay.cross, ci0, wlc, swl, SP, fallAt, mirrored: (index % 2) === 1,
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
   };
   if (deck) {
     const deckRows = rv.slice(rows.indexOf(bridgeLo), rows.indexOf(bridgeHi) + 1);
     buildPlainBridge(B, deckRows);
+    B.bridge = { x: B.cross.x, y: B.py[B.ci0], z: B.cross.z };
     B.heightAt = (x, z) => {
       const ground = heightAt(x, z), i = idxAt(iRoad, x, z);
       if (i < bridgeLo - 1 || i > bridgeHi + 1 || dfAt(dRoad, x, z) > 1.9) return ground;
@@ -398,15 +412,17 @@ function buildBoard(seed, index) {
   else if (plain) buildSongPlainCamp(B);
   else if (yao) buildYaoPass(B);
   else if (huolu) buildHuoluCamp(B);
-  else { buildSongCityGate(B); buildSongApproach(B); }
+  else buildSongCityGate(B);
   buildReinforcementRoute(B);
+  if (huai) { dressBagong(B); buildBagongWestGate(B); }
+  dressJinEntrances(B);
   if (plain) scatterPlainTerrain(B); else scatterProps(B);
   finalizeBoard(B);
   return B;
 }
 
 // Bridge planks and dirt approaches use the same offset rows and elevations.
-function buildPlainBridge(B, rows) {
+function buildPlainBridge(B, rows, water = B.wlc) {
   const rng = makeRng(B.seed * 1663 + 32), dark = COL.woodD, foot = COL.stoneD;
   const at = (r, side, y = 0) => [r[side][0], r[side][1] + y, r[side][2]];
   const between = (a, b, t, dy = 0) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) + dy, lerp(a[2], b[2], t)];
@@ -440,13 +456,13 @@ function buildPlainBridge(B, rows) {
         S.seg(rail(posts[k - 1], y), rail(i, y), r, r, col, { l: L_WOOD, n: 4 });
     }
   }
-  if (B.bio.standard) for (const i of [5, 10, 15, 20, 25]) {
+  if (B.bio.standard || B.bio.riverHalf) for (let i = 5; i < last; i += 5) {
     const left = rows[i][0], rightEnd = rows[i][right], center = between(left, rightEnd, .5);
-    if (B.dStrAt(center[0], center[2]) > 1.8) continue;
+    if (B.dStrAt(center[0], center[2]) > (B.bio.riverHalf ?? 1.8)) continue;
     const S = B.chunkAt(center[0], center[2]).soup;
     for (const offset of [-.11, .11]) {
       const dx = (rightEnd[2] - left[2]) * offset, dz = (left[0] - rightEnd[0]) * offset;
-      const y = B.wlc + .07;
+      const y = water + .07;
       const a = [left[0] + dx, y, left[2] + dz], b = [rightEnd[0] + dx, y, rightEnd[2] + dz];
       S.seg(a, b, .24, .24, dark, { l: L_WOOD, n: 7 });
       for (const t of [.19, .81]) {
@@ -455,7 +471,6 @@ function buildPlainBridge(B, rows) {
       }
     }
   }
-  B.bridge = { x: B.cross.x, y: B.py[B.ci0], z: B.cross.z };
 }
 
 function plainDeckHeight(rows, index, x, z) {
@@ -480,7 +495,7 @@ function scatterPlainTerrain(B) {
   const free = (x, z, r, road, ravine) =>
     Math.abs(x) < BH - .65 - r && Math.abs(z) < BH - .65 - r &&
     !(Math.abs(x - B.kx) < 5.35 + r && z < GATE_Z + 1.15 + r) &&
-    !(x < CAVE_X + 2.6 + r && Math.abs(z - B.zc) < 3 + r) &&
+    jinPropClear(B, x, z, r) &&
     B.dRoadAt(x, z) > road + r && B.dStrAt(x, z) > ravine + r &&
     B.pads.every(p => dist2(x, z, p.x, p.z) > (1.84 + r) ** 2) &&
     occupied.every(p => dist2(x, z, p[0], p[1]) > (p[2] + r) ** 2);
@@ -523,6 +538,7 @@ function pathNear(B, x, z, s0, win = 14) {
 }
 
 function finalizeBoard(B) {
+  const BH = B.half;
   const mir = B.mirrored;
   const sw = o => { const t = o.x; o.x = o.z; o.z = t; };
   B.pieces = [];
@@ -572,12 +588,16 @@ function finalizeBoard(B) {
   }
   if (mir) {
     if (B.objectiveDamage) sw(B.objectiveDamage);
+    for (const p of B.standardPosts || []) sw(p);
     const sa = (a, b) => { for (let i = 0; i < a.length; i++) { const t = a[i]; a[i] = b[i]; b[i] = t; } };
     sa(B.px, B.pz); sa(B.tx, B.tz);
     const branch = B.reinforcement.path;
     sa(branch.px, branch.pz); sa(branch.tx, branch.tz); sw(B.reinforcement);
+    if (B.reinforcementBridge) sw(B.reinforcementBridge);
+    if (B.westGate) sw(B.westGate);
+    sw(B.cave.label); sw(B.reinforcement.label);
     for (const p of B.pads) sw(p); for (const f of B.fires) sw(f); for (const g of B.glows) sw(g); for (const q of B.ponds) sw(q); for (const e of B.env) sw(e);
-    sw(B.beacon); sw(B.gate); sw(B.cave); if (B.bio.standard || B.ford) sw(B.bridge); if (B.ravine) sw(B.ravine); if (B.songStandard) sw(B.songStandard); for (const p of B.battlefield || []) sw(p); if (B.fallAt) { sw(B.fallAt); const t = B.fallAt.ox; B.fallAt.ox = B.fallAt.oz; B.fallAt.oz = t; }
+    sw(B.beacon); sw(B.gate); sw(B.cave); if (B.bridge) sw(B.bridge); if (B.ravine) sw(B.ravine); if (B.songStandard) sw(B.songStandard); for (const p of B.battlefield || []) sw(p); if (B.fallAt) { sw(B.fallAt); const t = B.fallAt.ox; B.fallAt.ox = B.fallAt.oz; B.fallAt.oz = t; }
     const h0 = B.heightAt; B.heightAt = (x, z) => h0(z, x);
     const d0 = B.dRoadAt; B.dRoadAt = (x, z) => d0(z, x);
     if (B.bio.plain || B.bio.standard || B.bio.battlefield) {
@@ -600,7 +620,7 @@ function finalizeBoard(B) {
   }
   { const n = B.n, W = 14; B.ax = new Float32Array(n); B.az = new Float32Array(n);
     for (let i = 0; i < n; i++) { const w = Math.min(W, i, n - 1 - i); let sx = 0, sz = 0; for (let k = -w; k <= w; k++) { sx += B.px[i + k]; sz += B.pz[i + k]; } B.ax[i] = sx / (2 * w + 1); B.az[i] = sz / (2 * w + 1); } }
-  for (const p of B.pads) { p.y = p.y0 + .29; p.tower = null; p.face = 0; const q = pathNear(B, p.x, p.z, p.s, 30); p.s = q.s; p.face = Math.atan2(B.px[q.i] - p.x, B.pz[q.i] - p.z); }
+  for (const p of B.pads) { p.y = p.y0 + .29; p.tower = null; p.face = 0; const lane = p.lane ? B.reinforcement.path : B; const q = pathNear(lane, p.x, p.z, p.s, 30); p.s = q.s; p.face = Math.atan2(lane.px[q.i] - p.x, lane.pz[q.i] - p.z); }
   B.soupsDone = true; setBoardCasting(B, false);
   B.chunks.forEach(c => { c.soup = c.water = null; }); B.structs.forEach(s => { s.soup = s.extras = null; });
 }

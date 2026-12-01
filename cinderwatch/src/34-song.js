@@ -30,7 +30,7 @@ function songPalisade(S, rng, x0, x1, z, h = 1.35) {
 }
 
 function buildSongCityGate(B) {
-  const { kx, keepY: y } = B, z = GATE_Z - 1, gate = new Soup(), beacon = new Soup();
+  const { kx, keepY: y } = B, GATE_Z = B.lay.gate.z, z = GATE_Z - 1, gate = new Soup(), beacon = new Soup();
   const rng = makeRng(B.sd + 817), brick = C(0x666a67), mortar = C(0x414745), cap = C(0x8c8d81);
   const lacquer = C(0x792a28), gold = C(0xc29659), black = C(0x302a27), H = 3.15;
   const front = .92, rear = -1.69, radius = 1.27, spring = 1.28;
@@ -159,24 +159,6 @@ function buildSongCityGate(B) {
   B.structs.push({ soup: new Soup().merge(beacon, { p: [kx, y, z], ao: null }), cx: kx + bx, cy: y, cz: z + bz, kind: 'beaconTower' });
   B.gate = { x: kx, y, z: GATE_Z };
   B.beacon = { x: kx + bx, y: y + H + .67, z: z + bz };
-}
-
-function buildSongApproach(B) {
-  const entry = Math.max(0, B.px.findIndex(x => x >= CAVE_X));
-  const s = Math.max(.6, (entry - 5) * PATH_STEP), x = CAVE_X + .1, z = B.zc, y = B.py[entry];
-  for (const side of [-1, 1]) {
-    const zz = z + side * 2.6, S = new Soup(), rng = B.rng;
-    songFlag(S, rng, 0, 0, 3.7, false);
-    songPalisade(S, rng, -.73, .83, -.34, .91);
-    for (let i = 1; i <= 3; i++) {
-      const dx = -.52 - i * .37, dz = side * (.2 + i * .27), c = C(i === 2 ? 0x3c5059 : 0x29383e);
-      S.cyl(.24, .64, dx, .66, dz, c, { n: 6, rt: .77, l: L_CLOTH });
-      S.sph(.145, dx, 1.11, dz, COL.iron, { w: 6, h: 4, l: L_METAL });
-      S.seg([dx - .16, .16, dz + .11], [dx - .16, 1.72, dz + .11], .027, .018, COL.woodD, { l: L_WOOD });
-    }
-    B.put(S, x - .27, zz, { y: B.heightAt(x - .27, zz), ry: side * .34 });
-  }
-  B.cave = { x, y, z, s };
 }
 
 function songRuinRubble(S, rng, x, z, spread, n) {

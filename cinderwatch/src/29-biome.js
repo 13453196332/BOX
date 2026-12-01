@@ -2,7 +2,7 @@
 const COL0 = Object.assign({}, COL);
 const BIOMES = [
   {
-    key: 'ashen', name: '河滩守关', song: true,
+    key: 'ashen', name: '河滩守关', song: true, objective: '守关城楼', enemyStart: { kind: 'camp', name: '金军渡口营寨' },
     col: { stone: 0x686765, stoneD: 0x413e3b, stoneL: 0x8a8579, earth: 0x64574a, earthD: 0x4c4035, grass: 0x565c4a, grassD: 0x3e473b, road: 0x8c7865, roadD: 0x615043, mud: 0x504437, wood: 0x735641, woodD: 0x483b31, woodL: 0x9c7852, bark: 0x443e36, tuftA: 0x747457, tuftB: 0x9b8c65 },
     strata: [0x81776b, 0x4c4b48, 0x65574b, 0x777873, 0x66564a, 0x585651, 0x898476, 0x564c41],
     hemi: [0xa5b8c9, 0x4b463d, 1.25], moon: [0xc7d6df, 1.4], fill: [0x74939d, .44], moonPos: [14, 44, -34],
@@ -17,7 +17,7 @@ const BIOMES = [
     trees: [['willow', 7, 2.5, 3.8], ['tree', 4, 2.3, 3.5]], stumps: 3, rocks: 49, tufts: 320, webs: 0,
   },
   {
-    key: 'frost', name: '霜原守寨', song: true, plain: true,
+    key: 'frost', name: '霜原守寨', song: true, plain: true, objective: '宋军木寨', enemyStart: { kind: 'camp', name: '金军霜原营寨' },
     col: { stone: 0x8e8068, stoneD: 0x5b5042, stoneL: 0xb1a183, earth: 0x7d6446, earthD: 0x564331, grass: 0x898157, grassD: 0x665d40, moss: 0x626b46, road: 0xac8b60, roadD: 0x796147, mud: 0x544434, bark: 0x534235, wood: 0x896344, woodD: 0x563a2d, woodL: 0xb79062, tuftA: 0x887545, tuftB: 0xb9a06c, leaf: 0x586442, leafL: 0x7d8051 },
     strata: [0xa1865f, 0x66503b, 0x8a6b4a, 0xb29971, 0x72583f, 0x907757, 0xb5a384, 0x695744],
     hemi: [0xb8c4cf, 0x635438, 1.28], moon: [0xf0cb95, 1.58], fill: [0x8ea8c5, .48], moonPos: [22, 33, -29],
@@ -32,7 +32,7 @@ const BIOMES = [
     trees: [['tree', 2, 2.2, 2.8]], stumps: 1, rocks: 23, tufts: 440, webs: 0,
   },
   {
-    key: 'fen', name: '长社龙纛', song: true, standard: true,
+    key: 'fen', name: '长社龙纛', song: true, standard: true, objective: '御驾龙纛', enemyStart: { kind: 'camp', name: '金军围城大寨' },
     col: { stone: 0x5c6858, stoneD: 0x384234, stoneL: 0x84907a, earth: 0x3b3a28, earthD: 0x24261a, grass: 0x40582c, grassD: 0x2c3e22, moss: 0x4c682e, road: 0x6c6a56, roadD: 0x48483a, mud: 0x2a281c, bark: 0x2c2820, tuftA: 0x486a30, tuftB: 0x7a8a40, leaf: 0x2a4626, leafL: 0x4c6c34 },
     strata: [0x5a5a40, 0x2c3226, 0x4a4030, 0x66705a, 0x3a3020, 0x44503a, 0x777a5c, 0x33382a],
     hemi: [0xa7b5ba, 0x424245, 1.27], moon: [0xe1e4ea, 1.5], fill: [0x8a9eae, .43], moonPos: [10, 46, -32],
@@ -47,7 +47,7 @@ const BIOMES = [
     trees: [['willow', 4, 2.2, 3.4], ['tree', 3, 2.2, 3.3]], stumps: 3, rocks: 36, tufts: 350, webs: 0,
   },
   {
-    key: 'ember', name: '尧山雨战', song: true, battlefield: 'yaoshan', objective: '石寨',
+    key: 'ember', name: '尧山雨战', song: true, battlefield: 'yaoshan', objective: '石寨', enemyStart: { kind: 'array', name: '金军山前大阵' },
     col: { stone: 0x4b5355, stoneD: 0x282e32, stoneL: 0x737f80, earth: 0x3b4039, earthD: 0x1c1819, grass: 0x435448, grassD: 0x2b3c33, moss: 0x3a3230, road: 0x666c60, roadD: 0x3c3634, mud: 0x1e1716, bark: 0x15110f, tuftA: 0x3a2c24, tuftB: 0x6a4a30 },
     strata: [0x3a363c, 0x1c1a20, 0x4a514e, 0x2a262c, 0x56625a, 0x242026, 0x4a4650, 0x303b3a],
     hemi: [0x899da7, 0x3e4740, 1.27], moon: [0xc5d9e2, 1.34], fill: [0x638594, .4], moonPos: [18, 40, -32],
@@ -61,7 +61,7 @@ const BIOMES = [
     trees: [['pine', 9, 2.3, 4.2], ['tree', 4, 2.3, 3.7]], stumps: 3, rocks: 71, tufts: 155, webs: 0,
   },
   {
-    key: 'dunes', name: '获鹿决战', song: true, battlefield: 'huolu', objective: '帅营',
+    key: 'dunes', name: '获鹿决战', song: true, battlefield: 'huolu', objective: '帅营', enemyStart: { kind: 'array', name: '金军平野大阵' },
     col: { stone: 0xb08e6c, stoneD: 0x7a5c48, stoneL: 0xd4b48c, earth: 0xa88c66, earthD: 0x7c6448, grass: 0xbca27a, grassD: 0x927856, moss: 0x7a7444, road: 0xa89478, roadD: 0x786652, mud: 0x64503a, bark: 0x4c3a28, tuftA: 0x8a8048, tuftB: 0xc0a860, leaf: 0x38582e, leafL: 0x66863e },
     strata: [0xb8845c, 0x8e5a40, 0xd6b080, 0x744a38, 0xc89866, 0x9c6a4c, 0xe4cca0, 0x805640],
     hemi: [0xb6b2a1, 0x594c32, 1.22], moon: [0xf3e1b9, 1.48], fill: [0x819ca1, .35], moonPos: [26, 32, -36],
@@ -75,14 +75,31 @@ const BIOMES = [
     trees: [['tree', 7, 2.3, 3.8]], stumps: 2, rocks: 26, tufts: 255, webs: 0,
   },
 ];
-function victoryLabel(B) { return '守住了' + (B.bio.objective || (B.bio.standard ? '龙纛' : '信标')); }
+const BAGONG = {
+  ...BIOMES[0], key: 'bagong', name: '八公山·下蔡', chapter: '隔淮守城', objective: '下蔡城',
+  battlefield: 'bagong', enemyStart: { kind: 'camp', name: '淮北金军大寨' }, paletteKey: 'ashen', half: 36, riverHalf: 3.2, relief: [1.2, .32, .2, 0], ponds: 0, puddles: 5,
+  clear: [.016, .023, .029], watA: [.045, .12, .145], watB: [.35, .59, .67],
+  trees: [['willow', 13, 2.5, 3.8], ['tree', 15, 2.3, 3.5]], rocks: 60, tufts: 540,
+};
+const CAMPAIGN = [BAGONG, BIOMES[2], BIOMES[3], BIOMES[4]];
+const MAPS = [...CAMPAIGN, BIOMES[0], BIOMES[1]];
+
+function selectCampaignStart(value, boardIndex) {
+  const map = MAPS.find(b => b.key === value || b.name === value) ?? BIOMES[value];
+  const start = CAMPAIGN.indexOf(map);
+  BIOME.skirmish = map && start < 0 ? { map, boardIndex } : null;
+  BIOME.start = (BIOME.skirmish ? -1 : Math.max(0, start)) - boardIndex;
+}
+function objectiveName(B) { return B.bio.objective; }
+function victoryLabel(B) { return '守住了' + objectiveName(B); }
 const BIOME = { start: 0 };
 const SEASON_BOARDS = new Map();
 function selectedSeason(value = HASH.season) { return Object.prototype.hasOwnProperty.call(SEASON_LOOKS, value) ? value : 'autumn'; }
-function defeatLabel(B) { return B.bio.objective ? B.bio.objective + '失守' : B.bio.standard ? '龙纛失守' : B.bio.plain ? '营寨失守' : B.bio.song ? '城楼失守' : '信标已熄灭'; }
+function defeatLabel(B) { return objectiveName(B) + '失守'; }
 function biomeFor(index) {
-  const n = BIOMES.length, i = ((BIOME.start + index) % n + n) % n;
-  const base = BIOMES[i], season = selectedSeason();
+  const n = CAMPAIGN.length, i = ((BIOME.start + index) % n + n) % n;
+  const base = BIOME.skirmish?.boardIndex === index ? BIOME.skirmish.map : CAMPAIGN[i];
+  const season = selectedSeason();
   const key = base.key + ':' + season;
   if (!SEASON_BOARDS.has(key)) SEASON_BOARDS.set(key, makeSeasonalBiome(base, season));
   return SEASON_BOARDS.get(key);

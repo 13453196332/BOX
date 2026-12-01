@@ -2,6 +2,9 @@
 const heroDock = document.getElementById('hero-dock');
 const heroPanel = document.getElementById('hero-panel');
 const heroStatus = document.getElementById('hero-status');
+const heroFeedback = document.getElementById('hero-feedback');
+const heroDeselect = document.getElementById('hero-deselect');
+heroDeselect.addEventListener('click', clearHeroSelection);
 const heroPickVector = new THREE.Vector3();
 const hqRay = new THREE.Ray();
 const hqBox = new THREE.Box3();
@@ -25,6 +28,8 @@ function pickHeadquarters(x, y, touch) {
       if (hit(wing, 1.05, .9, HERO.level === 3 ? 4.68 : 3)) return wing;
     }
   }
+  const defense = G.B.hqDefense;
+  if (defense?.mounts && hit(defense, 1.25, 1.25, defense.mounts.top + .55)) return defense;
   return hit(base, width, depth, height) ? base : null;
 }
 
@@ -80,25 +85,59 @@ for (const [key, id] of Object.entries(heroPostKeys)) {
   button.title = `${name}调防 · ${key.toUpperCase()}`;
   const label = heroPixelLabel('hero-name');
   button.append(label);
-  button.addEventListener('click', () => selectHeroPost(id));
+  button.addEventListener('click', () => selectHero(id));
   heroPanel.append(button);
   heroPostButtons[id] = { button, label };
 }
 
-function selectHeroPost(id) {
-  if (G.phase !== 'play' || G.paused || !HERO.recruited.has(id) || HERO.units[id]?.retreat) return false;
+function selectedHero() {
+  const unit = HERO.units[HERO.selected];
+  return G.phase === 'play' && HERO.recruited.has(HERO.selected) && !unit?.retreat ? unit : null;
+}
+
+function clearHeroSelection() {
+  if (document.activeElement === heroDeselect) heroPostButtons[HERO.selected]?.button.focus();
+  HERO.selected = HERO.aim = null;
+  HERO.noteUntil = 0;
+  updateHeroPanel();
+}
+
+function selectHero(id) {
+  if (G.phase !== 'play' || !HERO.recruited.has(id) || HERO.units[id]?.retreat) return false;
   UI.closeMenu();
-  const order = `post-${id}`;
-  HERO.aim = HERO.aim === order ? null : order;
-  heroNote(HERO.aim ? `${HERO_INFO[id].name}调防 · 点选主路上的驻守位置` : '已取消调防');
+  if (HERO.selected === id) clearHeroSelection();
+  else {
+    HERO.selected = id;
+    HERO.aim = null;
+    HERO.noteUntil = 0;
+    updateHeroPanel();
+  }
   return true;
+}
+
+function pickHero(x, y, touch) {
+  if (G.phase !== 'play') return null;
+  let best = (touch ? 15 : 9) * (R.dpr || 1), picked = null;
+  for (const unit of Object.values(HERO.units)) {
+    if (!HERO.recruited.has(unit.id) || unit.retreat) continue;
+    const feet = UI.proj(unit.x, unit.y, unit.z);
+    const head = UI.proj(unit.x, unit.y + 1.85, unit.z);
+    const d = Math.hypot(x - feet.x, y - clamp(y, head.y, feet.y));
+    if (d < best) { best = d; picked = unit; }
+  }
+  return picked;
 }
 
 function updateHeroPanel() {
   const playing = G.B && G.phase === 'play';
   const vacancy = HERO.recruited.size < HERO.level;
   heroPanel.hidden = !playing || (!vacancy && HERO.recruited.size === 0);
-  heroStatus.hidden = !playing || (!HERO.aim && G.t >= HERO.noteUntil);
+  const selected = selectedHero();
+  const message = playing && (HERO.aim || G.t < HERO.noteUntil) ? HERO.note : selected ? `已选中${HERO_INFO[selected.id].name}` : '';
+  if (heroStatus.textContent !== message) heroStatus.textContent = message;
+  heroStatus.hidden = !message;
+  heroDeselect.hidden = !selected;
+  heroFeedback.hidden = heroStatus.hidden && heroDeselect.hidden;
   if (heroPanel.hidden) return;
   for (const [id, { button, name, skill, state }] of Object.entries(heroButtons)) {
     const unit = HERO.units[id];
@@ -125,8 +164,8 @@ function updateHeroPanel() {
   for (const [id, { button, label }] of Object.entries(heroPostButtons)) {
     button.hidden = !HERO.recruited.has(id);
     if (button.hidden) continue;
-    button.disabled = G.paused || HERO.units[id].retreat;
-    button.setAttribute('aria-pressed', String(HERO.aim === `post-${id}`));
+    button.disabled = HERO.units[id].retreat;
+    button.setAttribute('aria-pressed', String(selectedHero()?.id === id));
     drawHeroLabel(label, heroPostLabels[id], '#ffdfaa');
   }
 }
@@ -138,26 +177,6 @@ function heroTap(x, y, touch) {
     heroPickVector.set(px, py, pz).project(R.cam);
     return Math.hypot(x - (heroPickVector.x + 1) * R.dw / 2, y - (1 - heroPickVector.y) * R.dh / 2);
   };
-  if (HERO.aim.startsWith('post-')) {
-    const id = HERO.aim.slice(5), B = G.B, unit = HERO.units[id];
-    if (unit.retreat) { HERO.aim = null; return true; }
-    let index = -1, best = slop;
-    for (let i = 12; i < B.n - 13; i += 2) {
-      const d = distance(B.px[i], B.py[i], B.pz[i]);
-      if (d < best) { index = i; best = d; }
-    }
-    if (index >= 0) {
-      const roadOffset = id === 'li' ? .15 : 1;
-      unit.post = heroStation(B, index * PATH_STEP, roadOffset);
-      unit.destination = unit.post;
-      unit.atk = -1;
-      unit.draw = 0;
-      unit.attackTarget = null;
-      HERO.aim = null;
-      heroNote(`${HERO_INFO[id].name}正前往新的驻守位置`);
-    } else heroNote('请点选主路');
-    return true;
-  }
   let target = null, best = slop;
   for (const m of G.mons) {
     if (m.dead || m.dying || !m.vis || m.hp <= 0) continue;

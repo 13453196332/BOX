@@ -75,7 +75,8 @@ function seasonalWeather(b, s, season) {
 
 function makeSeasonalBiome(b, season) {
   const s = SEASON_LOOKS[season];
-  const [earth, grass, tuftA, tuftB, leaf, leafL, coverHex] = SEASON_PALETTES[season][b.key];
+  const paletteKey = b.paletteKey ?? b.key;
+  const [earth, grass, tuftA, tuftB, leaf, leafL, coverHex] = SEASON_PALETTES[season][paletteKey];
   const col = {
     ...b.col, earth, grass, tuftA, tuftB, leaf, leafL,
     earthD: seasonHex(b.col.earthD, earth, .27), grassD: seasonHex(b.col.grassD, grass, .60),
@@ -83,7 +84,7 @@ function makeSeasonalBiome(b, season) {
   };
   const t = b.battlefield === 'yaoshan' && season !== 'winter' ? s.tint * .38 : s.tint, a = s.atmosphere;
   const cover = s.cover.slice();
-  if (season === 'winter') cover[0] *= ({ ashen: 1, frost: 1.03, fen: .80, ember: .52, dunes: .59 })[b.key];
+  if (season === 'winter') cover[0] *= ({ ashen: 1, frost: 1.03, fen: .80, ember: .52, dunes: .59 })[paletteKey];
   else if (b.cover[0]) cover[0] = lerp(cover[0], b.cover[0], .43);
   // Seasonal boards share the base biome's routes, encounters, props and liquid settings.
   return {

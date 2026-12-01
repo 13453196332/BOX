@@ -2,13 +2,13 @@
 
 单页三维等距塔防游戏。打开 [游戏](index.html) 即可离线游玩，支持自动指挥和玩家接管。
 
-在五张宋金战场上部署弩楼、抛石阵地、拒马和宋军哨所，对抗金军步骑与旗将。游戏打开后自动布防，玩家可以随时接管。
+在六张宋金战场上部署弩楼、抛石阵地、拒马和宋军哨所，对抗金军步骑与旗将。第一张战场开局发放 300 金币，建造地基留空，由玩家自行布防。
 
 ## What is in it
 
-- **四种防御建筑，各有三级。** 敌军包括披甲步卒、轻装骑兵和铁浮屠，每张地图的第五波由金军将领压阵。默认战役中，蒲卢浑、耶律马五、完颜撒离喝和韩常先后登场。击败获鹿决战的完颜娄室后，再回到河滩守关会遇到完颜活女。
+- **四种防御建筑，各有三级。** 敌军包括披甲步卒、轻装骑兵和铁浮屠，每张地图的第五波由金军将领压阵。击败获鹿决战的完颜娄室后，下一轮八公山·下蔡会遇到完颜活女。
 - **Battlefields that rebuild themselves.** After each boss the slab crumbles away and a new one, with a different road, assembles out of the dark.
-- **五张地图。** 每张地图为 54 × 54 游戏单位，有 16 个建造点。河滩守关的敌军涉过浅滩，沿河岸进攻城门。霜原守寨的道路斜下干沟，再从另一侧爬坡进入宋军营寨。长社龙纛取材于《绍宋》的长社之战，浮桥接上沿河堤转弯的道路，终点的御驾龙纛由御前班直拱卫。尧山雨战的山道通向石寨。获鹿决战的开阔平野通向坡顶帅营。五张地图都使用宋金兵种、宋式防御建筑和拒马。
+- **六张地图。** 主战役按八公山·下蔡 → 长社龙纛 → 尧山雨战 → 获鹿决战推进，战败重试当前章节。八公山·下蔡为 72 × 72 游戏单位，两路敌军分别经东西两座浮桥进攻下蔡城，各自抵达不同入口，共用城防耐久。其余地图保持 54 × 54，河滩守关和霜原守寨可在地图菜单中单独选择。
 - **Light as the main character.** A flickering beacon, a brazier on every tower, flaming arrows, cannon flashes and chain lightning, with moving shadows.
 - **A miniature look.** The scene is drawn at about half resolution, then given an ordered dither, a vignette and film grain. Tilt-shift blur is optional.
 - **No asset files.** Every model, texture and sound is generated in code.
@@ -16,13 +16,15 @@
 
 ## Controls
 
-The game needs no input. Your first command puts you in charge, and the AI commander stays out until you hand the battle back.
+You start in command. The AI only spends gold after you hand it command with `C` or the commander plate.
 
 | Input | Action |
 | --- | --- |
 | Hover a pad or tower | Highlight it and show its range |
 | Click or tap an empty pad | Open the build menu |
 | Click or tap a tower | Upgrade or sell |
+| Click or tap a recruited hero | Select the hero (or use their 调防 button / `8`, `9`, `J`) |
+| Click or tap open ground with a hero selected | Move the hero there; click again to change destination |
 | `1` to `4` | Pick a tower kind |
 | `U` | Upgrade the hovered or selected tower |
 | `X` | Sell the selected tower (press twice, or click Sell twice, to confirm) |

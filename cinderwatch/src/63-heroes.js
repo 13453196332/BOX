@@ -4,7 +4,7 @@ const HERO_INFO = {
   li: { name: '李彦仙', skill: '陕州坚守', flag: '中流砥柱', cooldown: 20, color: 0x365a77, role: 'armored' },
   zhang: { name: '张荣', skill: '缩头滩伏击', cooldown: 21, color: 0x387065, role: 'militia' },
 };
-const HERO = { level: 1, recruited: new Set(), units: {}, aim: null, mark: null, kits: {}, note: '', noteUntil: 0 };
+const HERO = { level: 1, recruited: new Set(), units: {}, selected: null, aim: null, mark: null, kits: {}, note: '', noteUntil: 0 };
 const HERO_ATTACK = {
   yue: { range: 1.95, damage: 18, duration: .64, recovery: .45 },
   zhang: { range: 6, damage: 15, duration: .75, recovery: .55, ranged: true },
@@ -23,21 +23,36 @@ function resetHeroes(B) {
     li: heroStation(B, B.L - 10, 1.42), zhang: heroStation(B, ambushS, 2.85) };
   HERO.units = Object.fromEntries(Object.entries(stations).map(([id, station]) => [id, {
     ...station, id, station, songRole: HERO_INFO[id].role, scale: 1.14, cd: 0, active: 0,
-    hp: 165, maxHp: 165, retreat: false, flash: 0, flinch: 0, atk: -1, mv: 0, ph: 0,
+    hp: 165, maxHp: 165, rad: .34, retreat: false, flash: 0, flinch: 0, atk: -1, mv: 0, ph: 0,
   }]));
   const li = HERO.units.li;
   Object.assign(li, heroStation(B, li.s, .15));
   li.post = { x: li.x, y: li.y, z: li.z, s: li.s, yaw: li.yaw };
   HERO.units.zhang.site = pathAt(B, ambushS, {});
-  HERO.aim = HERO.mark = null;
+  HERO.selected = HERO.aim = HERO.mark = null;
   HERO.noteUntil = 0;
 }
 
 function rallyHeroes() {
-  const li = HERO.units.li;
-  if (!HERO.recruited.has('li') || !li?.retreat) return;
-  li.destination = null;
-  Object.assign(li, li.post, { retreat: false, hp: li.maxHp, flash: 0, active: 0 });
+  for (const id of HERO.recruited) {
+    const unit = HERO.units[id];
+    if (!unit.retreat) continue;
+    Object.assign(unit, unit.post || unit.station, { retreat: false, hp: unit.maxHp, flash: 0, flinch: 0, active: 0, hitIn: 0 });
+  }
+}
+
+function retreatHero(unit) {
+  Object.assign(unit, { hp: 0, retreat: true, active: 0, destination: null, attackTarget: null, atk: -1, draw: 0, mv: 0 });
+  if (HERO.selected === unit.id) HERO.selected = null;
+  if (HERO.aim === unit.id) HERO.aim = null;
+  if (unit.id === 'yue') HERO.mark = null;
+  fxDust(unit.x, unit.y, unit.z, 9, .62);
+  heroNote(`${HERO_INFO[unit.id].name}重伤后撤 · 下波归队`);
+}
+
+function heroMeleeReach(monster, unit) {
+  return !unit.retreat && Math.abs(monster.y - unit.y) < 1.15 &&
+    dist2(monster.x, monster.z, unit.x, unit.z) < (monster.rad + unit.rad + .65) ** 2;
 }
 
 function heroNote(note) {
@@ -93,6 +108,7 @@ function updateHeroAttack(unit, attack, dt) {
     (attack.ranged || (!monster.fly && Math.abs(monster.y - unit.y) < 1.15)) &&
     dist2(unit.x, unit.z, monster.x, monster.z) <= attack.range ** 2;
   unit.attackWait = Math.max(0, (unit.attackWait || 0) - dt);
+  if (unit.retreat) return;
   if (unit.atk < 0 && unit.attackWait <= 0) {
     let nearest = Infinity;
     for (const monster of G.mons) {
@@ -130,13 +146,28 @@ function updateHeroAttack(unit, attack, dt) {
   }
 }
 
-function moveHeroToPost(unit, dt) {
+function orderHeroMove(unit, point) {
+  if (dist2(unit.x, unit.z, point.x, point.z) < .05 ** 2) {
+    unit.destination = null;
+    unit.mv = 0;
+    return;
+  }
+  const B = G.B;
+  const s = pathNear(B, point.x, point.z, unit.s, B.n).s;
+  unit.destination = { ...point, s, yaw: Math.atan2(point.x - unit.x, point.z - unit.z) };
+  unit.atk = -1;
+  unit.draw = 0;
+  unit.attackTarget = null;
+}
+
+function updateHeroMove(unit, dt) {
   const destination = unit.destination;
-  if (!destination || unit.retreat) return;
+  if (!destination || unit.retreat || dt <= 0) return;
   const dx = destination.x - unit.x, dz = destination.z - unit.z;
   const distance = Math.hypot(dx, dz), move = 4.4 * dt;
   if (distance <= move) {
     Object.assign(unit, destination);
+    if (unit.id === 'li') unit.post = destination;
     unit.destination = null;
     unit.mv = 0;
     return;
@@ -144,7 +175,7 @@ function moveHeroToPost(unit, dt) {
   unit.x += dx / distance * move;
   unit.z += dz / distance * move;
   unit.y = G.B.heightAt(unit.x, unit.z);
-  unit.yaw = Math.atan2(dx, dz);
+  unit.yaw = destination.yaw;
   unit.mv = 1;
   unit.ph += move * 6;
 }
@@ -156,18 +187,19 @@ function updateHeroes(dt) {
     unit.cd = Math.max(0, unit.cd - dt);
     unit.active = Math.max(0, unit.active - dt);
     unit.flash = Math.max(0, unit.flash - dt * 4);
+    unit.flinch = Math.max(0, unit.flinch - dt * 4.5);
   }
-  moveHeroToPost(yue, dt);
-  moveHeroToPost(li, dt);
-  moveHeroToPost(zhang, dt);
+  updateHeroMove(yue, dt);
+  updateHeroMove(li, dt);
+  updateHeroMove(zhang, dt);
   if (HERO.recruited.has('yue') && !yue.destination) updateHeroAttack(yue, HERO_ATTACK.yue, dt);
   if (HERO.recruited.has('zhang') && !zhang.destination) updateHeroAttack(zhang, HERO_ATTACK.zhang, dt);
   for (const monster of G.mons) monster.heroBlock = false;
   if (HERO.recruited.has('li') && !li.retreat && !li.destination) {
     const limit = li.active > 0 ? 4 : 1;
-    const threats = G.mons.filter(m => !m.dead && !m.dying && !m.fly && !m.branch && m.vis && m.hp > 0 &&
-      Math.abs(m.s - li.s) < 1.55 && dist2(m.x, m.z, li.x, li.z) < 2.15 ** 2)
-      .sort((a, b) => b.s - a.s).slice(0, limit);
+    const threats = G.mons.filter(m => !m.dead && !m.dying && !m.fly && m.vis && m.hp > 0 &&
+      (m.branch?.independent || (!m.branch && Math.abs(m.s - li.s) < 1.55)) && dist2(m.x, m.z, li.x, li.z) < 2.15 ** 2)
+      .sort((a, b) => b.prog - a.prog).slice(0, limit);
     for (const m of threats) {
       m.heroBlock = true;
       li.hp -= m.def.dmg * (m.def.boss ? 1.05 : .85) * dt;
@@ -181,11 +213,8 @@ function updateHeroes(dt) {
       li.hitIn = (li.hitIn || 0) - dt;
       if (li.hitIn <= 0) { li.hitIn = .85; hitMonster(target, li.active > 0 ? 18 : 12, 'sword', 0, 0, null); }
       if (li.hp <= 0) {
-        li.retreat = true;
-        li.atk = -1;
+        retreatHero(li);
         for (const m of threats) m.heroBlock = false;
-        fxDust(li.x, li.y, li.z, 9, .62);
-        heroNote('李彦仙重伤后撤 · 下波归队');
       }
     } else li.atk = -1;
   }
@@ -267,11 +296,15 @@ function drawZhangAmbush(zhang) {
 
 const HQ_UPGRADES = [0, 100, 160];
 function upgradeHeadquarters() {
-  if (G.phase !== 'play' || G.paused || HERO.level >= 3) return false;
+  if (G.phase !== 'play' || G.paused || G.B.hqBuild || HERO.level >= 3) return false;
   const cost = HQ_UPGRADES[HERO.level];
   if (G.gold < cost) return false;
   G.gold -= cost;
   HERO.level++;
+  const maxLives = HQ_HEALTH[HERO.level];
+  G.lives += maxLives - G.maxLives;
+  G.maxLives = maxLives;
+  G.B.hqBuild = { start: G.t, last: 0 };
   const { base, wings } = headquartersPlan(G.B);
   for (const wing of wings) fxDust(wing.x, wing.y + .1, wing.z, 7, .68, { speed: 1.5 });
   sfx('hammer', base.x, base.z, .9);

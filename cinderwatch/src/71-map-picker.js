@@ -20,14 +20,14 @@ const MAP_PICKER = (() => {
     season.value = selectedSeason();
     weather.value = weatherAmount();
     showWeatherValue();
-    options.replaceChildren(...BIOMES.map(bio => {
+    options.replaceChildren(...MAPS.map(bio => {
       const label = document.createElement('label'), input = document.createElement('input');
       input.type = 'radio'; input.name = 'biome'; input.value = bio.key;
       input.checked = bio.key === G.B.bio.key;
       const caption = document.createElement('span');
       caption.className = 'map-caption';
       const name = document.createElement('span');
-      const title = bio.chapter ? `${bio.name} · ${bio.chapter}` : bio.name;
+      const title = bio.key === 'bagong' ? bio.name : bio.chapter ? `${bio.name} · ${bio.chapter}` : bio.name;
       name.dataset.pixelLabel = '';
       name.textContent = title;
       caption.append(input, name);
@@ -64,9 +64,9 @@ const MAP_PICKER = (() => {
     e.preventDefault();
     if (switching) return;
     const biome = new FormData(e.currentTarget).get('biome');
-    if (!BIOMES.some(b => b.key === biome)) return;
+    if (!MAPS.some(b => b.key === biome)) return;
     const params = new URLSearchParams(location.hash.slice(1));
-    for (const key of ['level', 'k', 'ff', 'phase', 'cam']) params.delete(key);
+    for (const key of ['board', 'level', 'k', 'ff', 'phase', 'cam']) params.delete(key);
     params.set('biome', biome);
     params.set('season', selectedSeason(season.value));
     params.set('weather', weatherAmount(weather.value));

@@ -4,7 +4,7 @@ const _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cd = new THREE.Vect
 function applyCamera() {
   const cam = R.cam, e = CAM.elev, sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
   _cd.set(Math.cos(e) * sy, Math.sin(e), Math.cos(e) * cy); _cr.set(cy, 0, -sy); _cu.set(-Math.sin(e) * sy, Math.cos(e), -Math.sin(e) * cy);
-  const aspect = R.dw / R.dh, base = Math.max(R.viewH, lerp(R.fitTall, R.fitW, smooth(.62, 1.15, aspect)) / aspect) * MAP_SCALE, vh = base / CAM.zoom;
+  const aspect = R.dw / R.dh, base = Math.max(R.viewH, lerp(R.fitTall, R.fitW, smooth(.62, 1.15, aspect)) / aspect) * MAP_SCALE * (G.B.half / BH), vh = base / CAM.zoom;
   CAM.base = base; CAM.aspect = aspect;
   R.px = vh / R.ih; R.viewW = vh * aspect; R.dofScale = base / R.viewH / CAM.zoom;
   _ct.set(CAM.x, CAM.y, CAM.z).addScaledVector(_cr, FX.shakeX).addScaledVector(_cu, FX.shakeY - R.shiftY + (R.hudTop || 0) / R.dh * vh * .5);
@@ -16,7 +16,7 @@ function applyCamera() {
   cam.position.copy(_ct).addScaledVector(_cd, CAM.dist); cam.up.set(0, 1, 0); cam.lookAt(_ct);
   cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   R.focusZ = CAM.dist;
-  R.dofD = (BH - _ct.x) * _cd.x - _ct.y * _cd.y + (BH - _ct.z) * _cd.z;
+  R.dofD = (G.B.half - _ct.x) * _cd.x - _ct.y * _cd.y + (G.B.half - _ct.z) * _cd.z;
 }
 function updateCamera(dt) {
   const B = G.B; let wx = 0, wz = 0, ws = 7, boss = false;
@@ -52,17 +52,17 @@ function updateCamera(dt) {
 }
 
 function camGrab() { if (!CAM.man) { CAM.man = true; CAM.mx = CAM.x; CAM.mz = CAM.z; CAM.mzoom = CAM.zoom; } }
-function camZoomMin() { return Math.min(1, CAM.base * CAM.aspect / (56 * MAP_SCALE), CAM.base / (46 * MAP_SCALE)); }
+function camZoomMin() { return Math.min(1, CAM.base * CAM.aspect / (56 * MAP_SCALE * G.B.half / BH), CAM.base / (46 * MAP_SCALE * G.B.half / BH)); }
 function camPan(dx, dy) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
   camGrab(); const upp = CAM.base * CAM.aspect / CAM.mzoom / R.dw, se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), du = dx * upp, dv = -dy * upp;
-  CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, 1 - BH, BH - 1); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, 1 - BH, BH - 1);
+  CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, 1 - G.B.half, G.B.half - 1); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, 1 - G.B.half, G.B.half - 1);
 }
 function camZoomAt(f, px, py) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
   camGrab(); const z0 = CAM.mzoom, z1 = clamp(z0 * f, camZoomMin(), 3), k = 1 - z0 / z1, upp = CAM.base * CAM.aspect / z0 / R.dw;
   const a = (px - R.dw / 2) * upp * k, b = -(py - R.dh / 2) * upp * k / Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
-  CAM.mx = clamp(CAM.mx + cy * a - sy * b, 1 - BH, BH - 1); CAM.mz = clamp(CAM.mz - sy * a - cy * b, 1 - BH, BH - 1); CAM.mzoom = z1;
+  CAM.mx = clamp(CAM.mx + cy * a - sy * b, 1 - G.B.half, G.B.half - 1); CAM.mz = clamp(CAM.mz - sy * a - cy * b, 1 - G.B.half, G.B.half - 1); CAM.mzoom = z1;
 }
 function camReset() { CAM.man = false; CAM.za = null; }
 function camZoomTo(z, px, py, rate) { CAM.za = { to: clamp(z, camZoomMin(), 3), px: px === undefined ? R.dw / 2 : px, py: py === undefined ? R.dh / 2 : py, rate }; }
@@ -88,6 +88,7 @@ function step(rdt) {
     updateWaves(dt); aiThink(dt);
     updatePuLanding(B, dt);
     updateHeroes(dt);
+    updateHeadquartersDefense(B, dt);
     for (const t of G.towers) if (t.alive) t.update(dt);
     updateUnits(dt);
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i);
@@ -169,11 +170,7 @@ function boot() {
   }, 14, { rad: .1 });
   G.boardSeed = HASH.seed ? +HASH.seed : 1 + Math.floor(Math.random() * 9000);
   G.boardIndex = +(HASH.board || 0); G.level = +(HASH.level || 0);
-  {
-    const biome = HASH.biome;
-    const bi = BIOMES.findIndex(b => b.key === biome || b.name === biome);
-    BIOME.start = (bi >= 0 ? bi : biome !== undefined && Number.isInteger(+biome) ? +biome : 0) - G.boardIndex;
-  }
+  selectCampaignStart(HASH.biome, G.boardIndex);
   const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++);
   R.scene.add(B.group); activateBoard(B, true);
   beginBattle(true);

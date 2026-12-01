@@ -89,14 +89,15 @@ function buildPads(B) {
 }
 
 function scatterProps(B) {
-  const rng = B.rng, placed = [], H = B.heightAt;
+  const rng = B.rng, placed = [], H = B.heightAt, BH = B.half;
+  const riverHalf = B.bio.riverHalf || 1.5;
   const free = (x, z, r, roadMin = .6) => {
     if (Math.abs(x) > BH - .7 - r || Math.abs(z) > BH - .7 - r) return false;
     if (B.dRoadAt(x, z) < ROAD_HALF + roadMin + r) return false;
-    if (B.dStrAt(x, z) < 1.5 + r) return false;
+    if (B.dStrAt(x, z) < riverHalf + r) return false;
     for (const p of B.pads) if (dist2(x, z, p.x, p.z) < (2.15 + r) * (2.15 + r)) return false;
-    if (Math.abs(x - B.kx) < 5.7 + r && z < GATE_Z + .2 + r) return false;
-    if (x < CAVE_X + 2.2 && Math.abs(z - B.zc) < 3.4 + r) return false;
+    if (Math.abs(x - B.kx) < 5.7 + r && z < B.lay.gate.z + .2 + r) return false;
+    if (!jinPropClear(B, x, z, r)) return false;
     for (const q of B.ponds) if (dist2(x, z, q.x, q.z) < (q.r * 1.25 + .9 + r) * (q.r * 1.25 + .9 + r)) return false;
     for (const q of placed) if (dist2(x, z, q[0], q[1]) < (q[2] + r) * (q[2] + r)) return false;
     return true;

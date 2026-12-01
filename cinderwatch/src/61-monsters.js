@@ -18,7 +18,7 @@ const SONG_MON = {
 function spawnMonster(type, o = {}) {
   const B = G.B, def = (B.bio.song && SONG_MON[type]) || MON[type], hpMul = o.hpMul || 1, bt = B.bio.tints;
   const m = {
-    type, def, hp: def.hp * hpMul, maxHp: def.hp * hpMul, s: o.s === undefined ? .7 + rnd() * .5 : o.s, lat: o.lat === undefined ? rr(-.85, .85) : o.lat,
+    type, def, hp: def.hp * hpMul, maxHp: def.hp * hpMul, s: o.s ?? (B.cave.s + .25 + rnd() * .45), lat: o.lat === undefined ? rr(-.85, .85) : o.lat,
     x: 0, y: 0, z: 0, yaw: 0, ph: rnd() * 6, mv: 1, vf: def.spd, spdNow: def.spd, spdMul: rr(.93, 1.07) * (o.spdMul || 1), slowT: 0, slowF: 0,
     flash: 0, flinch: 0, atk: -1, cd: rr(.1, .5), foe: null, prog: 0, vis: false, dead: false, dying: 0, ks: 0, kl: 0, hop: rnd(), rad: def.rad * (o.radMul || 1), mass: def.mass,
     hitH: def.hitH, scale: def.scale * rr(.95, 1.05), fly: !!def.fly, torch: false, flame: null, tint: (bt && bt[type]) || def.tint || null, men: 0, struck: false, step: 0, alive: true, lI: 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, vx: 0, vz: 0, pop: o.pop || 0,
@@ -142,19 +142,21 @@ const SONG_DEFENDERS = {
 };
 function equipFootman(f, lvl) {
   const d = f.tower.def, ratio = f.hp / f.maxHp;
-  f.songRole = G.B.bio.song ? SONG_FORMATIONS[lvl][f.slot] : null;
+  f.songRole = f.tower.songRole ?? (G.B.bio.song ? SONG_FORMATIONS[lvl][f.slot] : null);
   const role = SONG_DEFENDERS[f.songRole];
   f.maxHp = Math.round(d.hp[lvl] * (role?.hp ?? 1)); f.hp = f.maxHp * Math.max(ratio, .6);
   f.dmg = d.dmg[lvl] * (role?.dmg ?? 1); f.scale = .9 + lvl * .05;
   f.rad = role?.rad ?? .26; f.mass = role?.mass ?? 7;
 }
 function spawnFootman(tower) {
-  const d = tower.def, lvl = tower.lvl, door = tower.w(tower.mounts.door, {});
+  const d = tower.def, lvl = tower.lvl;
   const used = tower.men.map(f => f.slot); let slot = 0; while (used.includes(slot)) slot++;
+  const post = tower.posts?.[slot], door = post || tower.w(tower.mounts.door, {});
+  const torch = !post && slot === 0;
   const f = {
     isMan: true, tower, slot, x: door.x, y: door.y, z: door.z, yaw: tower.yaw, ph: 0, mv: 0, atk: -1, flinch: 0, flash: 0, hp: d.hp[lvl], maxHp: d.hp[lvl], dmg: d.dmg[lvl],
-    rad: .26, mass: 7, s: tower.pad.s, lat: 0, onRoad: false, state: 'march', target: null, cd: rr(.2, .6), torch: slot === 0, gone: false, dead: false, vf: 0, scale: .9 + lvl * .05,
-    struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0,
+    rad: .26, mass: 7, s: tower.pad.s, branch: tower.pad.lane ? G.B.reinforcement.path : undefined, lat: 0, onRoad: false, state: post ? 'ready' : 'march', target: null, cd: rr(.2, .6), torch, gone: false, dead: false, vf: 0, scale: .9 + lvl * .05,
+    struck: false, alive: true, lI: torch ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0,
   };
   equipFootman(f, lvl);
   if (f.torch) f.flame = addFlame({ x: door.x, y: -50, z: door.z, size: .34, embers: .45, glow: .8 });
@@ -167,8 +169,9 @@ function killFootman(f, dx, dz) {
   fxDust(f.x, f.y + .1, f.z, 3, .5, { a: .35 }); sfx('footmanDie', f.x, f.z, .8);
 }
 function slotPos(f, out) {
+  if (f.tower.posts) return f.tower.posts[f.slot];
   const B = G.B, n = f.tower.def.n[f.tower.lvl], lat = (n === 2 ? [-.48, .48] : [-.66, 0, .66])[f.slot % n] || 0;
-  const p = pathAt(B, f.tower.pad.s, out); p.x += -p.tz * lat; p.z += p.tx * lat; return p;
+  const p = pathAt(f.branch || B, f.tower.pad.s, out); p.x += -p.tz * lat; p.z += p.tx * lat; return p;
 }
 const _fp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 function footmanThink(f, dt) {
@@ -179,10 +182,15 @@ function footmanThink(f, dt) {
   const rally = slotPos(f, _fp), rs = tw.pad.s;
   if (f.leave) { f.gone = true; f.alive = false; if (f.flame) { removeFlame(f.flame); f.flame = null; } fxDust(f.x, f.y + .3, f.z, 4, .6); return; }
   let m = f.target;
-  if (m && (m.dead || m.hp <= 0 || (m.branch ? dist2(m.x, m.z, rally.x, rally.z) > 4.3 ** 2 : Math.abs(m.s - rs) > 3) || m.dying)) { if (m.foe === f) m.foe = null; m.men = Math.max(0, m.men - 1); m = f.target = null; }
+  const inRange = (q, pursuing) => {
+    if (tw.posts) return dist2(q.x, q.z, tw.x, tw.z) <= (tw.def.range[tw.lvl] + (pursuing ? 1 : 0)) ** 2;
+    if (f.branch) return q.branch === f.branch && Math.abs(q.s - rs) <= (pursuing ? 3 : 2.5);
+    return q.branch ? dist2(q.x, q.z, rally.x, rally.z) <= (pursuing ? 4.3 : 3.8) ** 2 : Math.abs(q.s - rs) <= (pursuing ? 3 : 2.5);
+  };
+  if (m && (m.dead || m.hp <= 0 || m.dying || !inRange(m, true))) { if (m.foe === f) m.foe = null; m.men = Math.max(0, m.men - 1); m = f.target = null; }
   if (!m && f.state !== 'march') {
     let best = null, bd = 1e9;
-    for (const q of G.mons) { if (q.dead || q.fly || q.hp <= 0 || !q.vis || q.dying || q.def.ghost) continue; if (q.branch ? dist2(q.x, q.z, rally.x, rally.z) > 3.8 ** 2 : Math.abs(q.s - rs) > 2.5) continue; const d = dist2(f.x, f.z, q.x, q.z) + q.men * 6; if (d < bd) { bd = d; best = q; } }
+    for (const q of G.mons) { if (q.dead || q.fly || q.hp <= 0 || !q.vis || q.dying || q.def.ghost || !inRange(q, false)) continue; const d = dist2(f.x, f.z, q.x, q.z) + q.men * 6; if (d < bd) { bd = d; best = q; } }
     if (best) { m = f.target = best; best.men++; }
   }
   if (m) {
@@ -194,7 +202,7 @@ function footmanThink(f, dt) {
   } else { gx = rally.x; gz = rally.z; if (f.state === 'march' && Math.hypot(gx - f.x, gz - f.z) < .2) f.state = 'ready'; }
   const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
   if (dl > .06) { const st = Math.min(dl, speed * dt); f.x += dx / dl * st; f.z += dz / dl * st; f.ph += st * 6.2; f.mv = damp(f.mv, 1, 12, dt); if (!fighting) face = Math.atan2(dx, dz); }
-  else { f.mv = damp(f.mv, 0, 10, dt); if (!m) { const p = pathAt(B, rs, _ap); face = Math.atan2(-p.tx, -p.tz); } }
+  else { f.mv = damp(f.mv, 0, 10, dt); if (!m) { const p = pathAt(f.branch || B, rs, _ap); face = Math.atan2(-p.tx, -p.tz); } }
   if (face !== null) f.yaw = angDamp(f.yaw, face, 12, dt);
   f.cd -= dt;
   if (f.atk >= 0) {
@@ -203,8 +211,8 @@ function footmanThink(f, dt) {
     if (f.atk >= 1) { f.atk = -1; f.cd = rr(.3, .5); }
   } else if (fighting && f.cd <= 0) { f.atk = 0; f.struck = false; }
   f.flash = Math.max(0, f.flash - dt * 7); f.flinch = Math.max(0, f.flinch - dt * 4.5);
-  const q = pathNear(B, f.x, f.z, f.s, 20); f.s = q.s; f.lat = q.lat; f.onRoad = Math.abs(q.lat) < ROAD_HALF + .3;
-  f.y = f.onRoad ? B.py[q.i] + .03 : B.heightAt(f.x, f.z);
+  const lane = f.branch || B, q = pathNear(lane, f.x, f.z, f.s, 20); f.s = q.s; f.lat = q.lat; f.onRoad = Math.abs(q.lat) < ROAD_HALF + .3;
+  f.y = f.onRoad ? lane.py[q.i] + .03 : B.heightAt(f.x, f.z);
 }
 function strike(a, b, dmg, byMan) {
   const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, big = !!(a.def && a.def.boss);
@@ -220,7 +228,10 @@ function strike(a, b, dmg, byMan) {
     for (const f of hitList) {
       f.hp -= dmg; f.flash = 1; f.flinch = 1;
       if (!f.torch && rnd() < .65) { fxSparks(f.x - dx / l * .2, my, f.z - dz / l * .2, 5, 3.2, 3, 2.3, 1.3, { size: .055, grav: 7 }); if (f === b) sfx('clash', mx, mz, .6, rnd()); } else if (f === b) sfx('slash', mx, mz, .55, rnd());
-      if (f.hp <= 0) killFootman(f, dx / l, dz / l);
+      if (f.hp <= 0) {
+        if (f.isMan) killFootman(f, dx / l, dz / l);
+        else retreatHero(f);
+      }
     }
   }
 }
@@ -240,6 +251,8 @@ function updateUnits(dt) {
   for (const d of mons) if (!d.dead && d.def.aura && d.vis && !d.dying) for (const m of mons) if (m !== d && !m.dead && !m.fly && !m.def.boss && Math.abs(m.s - d.s) < d.def.aura[0]) m.haste = d.def.aura[1];
   for (const f of men) if (!f.dead && f.onRoad) _units.push(f);
   const U = _units, nu = U.length;
+  const meleeHeroes = G.phase === 'play' ? ['yue', 'zhang'].filter(id => HERO.recruited.has(id)).map(id => HERO.units[id]) : [];
+  const engagedHeroes = new Set();
   for (const m of mons) {
     if (m.dead) continue;
     m.flash = Math.max(0, m.flash - dt * 7); m.flinch = Math.max(0, m.flinch - dt * 4.2);
@@ -251,7 +264,12 @@ function updateUnits(dt) {
       if (rnd() < dt * 14) fxDust(m.x + rr(-.8, .8), m.y + rr(.4, 2.6), m.z + rr(-.8, .8), 1, .7, { a: .4 });
       if (m.dying <= 0) finishBoss(m); continue;
     }
-    if (m.foe && (m.foe.dead || m.foe.gone)) m.foe = null;
+    if (m.foe && !m.foe.isMan) {
+      if (m.heroBlock || !meleeHeroes.includes(m.foe) || !heroMeleeReach(m, m.foe) || engagedHeroes.has(m.foe)) {
+        m.foe = null;
+        m.atk = -1;
+      } else engagedHeroes.add(m.foe);
+    } else if (m.foe && (m.foe.dead || m.foe.gone)) m.foe = null;
     if (m.loushi && updateLoushi(m, dt)) continue;
     if (updateOfficer(m, dt)) continue;
     if (def.explode && m.foe) { m.hp = 0; killMonster(m, 'blast', 0, 0, null); continue; }
@@ -281,7 +299,7 @@ function updateUnits(dt) {
     want *= officerSpeed(m);
     let v = want * hopMul, obstacle = null, og = 9;
     if (def.boss) {
-      if (!m.foe) for (const f of men) if (!f.dead && f.onRoad && f.s > m.s - .3 && f.s - m.s < 1.9 && Math.abs(f.lat - m.lat) < 1.4) { m.foe = f; break; }
+      if (!m.foe) for (const f of men) if (!f.dead && f.branch === m.branch && f.onRoad && f.s > m.s - .3 && f.s - m.s < 1.9 && Math.abs(f.lat - m.lat) < 1.4) { m.foe = f; break; }
       if (m.foe) v *= .55;
     } else if (m.foe) v = 0;
     else if (!def.ghost) for (let j = 0; j < nu; j++) {
@@ -291,6 +309,10 @@ function updateUnits(dt) {
       if (lim < v) { v = lim; obstacle = o; og = gap; }
     }
     if (!m.foe && obstacle && obstacle.isMan && og < .3 && obstacle.foes < 2) m.foe = obstacle;
+    if (!m.foe && !m.heroBlock && m.vis && !def.boss && !def.ghost && !def.slip && !def.explode) {
+      const hero = meleeHeroes.find(unit => !engagedHeroes.has(unit) && heroMeleeReach(m, unit));
+      if (hero) { m.foe = hero; engagedHeroes.add(hero); v = 0; }
+    }
     if (m.heroBlock) { v = 0; m.ks = 0; }
     if (obstacle && v < want * .55 && !m.foe) {
       if (m.laneT === undefined || m.laneT <= 0) {
@@ -305,21 +327,27 @@ function updateUnits(dt) {
     m.vf = v; m.spdNow = damp(m.spdNow, want * (m.foe ? (def.boss ? .55 : 0) : 1), 3, dt);
     const kd = Math.exp(-7 * dt); m.s += (v - m.ks * 0) * dt + m.ks * dt; m.lat += m.kl * dt; m.ks *= kd; m.kl *= kd;
     m.lat += clamp(m.lane - m.lat, -1.3 * dt, 1.3 * dt); m.lat = clamp(m.lat, -maxLat, maxLat); m.s = Math.max(m.branch?.startS ?? .3, m.s);
-    if (m.branch && m.s >= m.branch.mergeS) m.branch = undefined;
+    if (m.branch && !m.branch.independent && m.s >= m.branch.mergeS) m.branch = undefined;
     const moved = v * dt;
     if (def.death === 'fur' || def.death === 'bug') m.ph += moved * (def.boss ? 2.4 : def.death === 'bug' ? 9 / Math.sqrt(m.scale) : 7.5 / m.scale); else if (def.boss) m.ph += moved * 6.0 / m.scale * 1.15; else m.ph += moved * 5.6 / (m.scale || 1);
     m.mv = damp(m.mv, sat(v / (want * .5 + .01)), 10, dt);
     m.cd -= dt;
     if (m.atk >= 0) {
       m.atk += dt / def.atkT * 1.7;
-      if (m.atk >= .5 && !m.struck) { m.struck = true; const f = m.foe; if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8)) strike(m, f, def.dmg * G.dmgMul, false); }
+      if (m.atk >= .5 && !m.struck) {
+        m.struck = true;
+        const f = m.foe;
+        if (f && (f.isMan ? !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8) : heroMeleeReach(m, f))) {
+          strike(m, f, def.dmg * G.dmgMul, false);
+        }
+      }
       if (m.atk >= 1) { m.atk = -1; m.cd = def.atkT * rr(.35, .5); }
     } else if (m.foe && m.cd <= 0) { m.atk = 0; m.struck = false; if (def.boss) sfx('roar', m.x, m.z, .5, .7); }
     if (def.boss && v > .05) { const st = Math.floor(m.ph / PI); if (st !== m.step) { m.step = st; const p = monsterPathAt(B, m, _ap), sd = (st & 1) ? 1 : -1; const fxp = m.x - p.tz * sd * .5, fzp = m.z + p.tx * sd * .5; fxDust(fxp, m.y + .05, fzp, 7, 1.0, { speed: 2.2 }); FX.shake = Math.min(1.1, FX.shake + .4); sfx('bossStep', m.x, m.z, 1, .6); FX.decals.add(B.heightAt, fxp, fzp, .55, .02, .017, .015, .5, 9); } }
-    if (m.s >= L - .35) { leak(m); continue; }
+    if (m.s >= (m.branch?.independent ? m.branch.L : L) - .35) { leak(m); continue; }
   }
   for (const u of U) if (u.isMan) u.foes = 0;
-  for (const m of mons) if (!m.dead && m.foe) m.foe.foes++;
+  for (const m of mons) if (!m.dead && m.foe?.isMan) m.foe.foes++;
   for (const m of mons) { if (m.dead || m.fly) continue; const p = monsterPathAt(B, m, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
   for (let i = 0; i < nu; i++) {
     const a = U[i]; if (a.dead) continue;
@@ -342,7 +370,7 @@ function updateUnits(dt) {
     if (aim) yaw = Math.atan2(aim.x - m.x, aim.z - m.z);
     else if (m.foe) yaw = Math.atan2(m.foe.x - m.x, m.foe.z - m.z);
     m.yaw = angDamp(m.yaw, yaw, aim ? 10 : m.def.boss ? 4 : 9, dt);
-    m.prog = Math.max(0, m.s) / L; if (!m.vis && m.s > (m.branch ? m.branch.startS + 1.35 : B.cave.s + 1.7)) { m.vis = true; UI.sawMonster(m.type); }
+    m.prog = Math.max(0, m.s) / (m.branch?.independent ? m.branch.L : L); if (!m.vis && m.s > (m.branch ? m.branch.startS + 1.35 : B.cave.s + 1.7)) { m.vis = true; UI.sawMonster(m.type); }
     if (m.pop > 0) m.pop = Math.max(0, m.pop - dt * 3);
   }
 }
@@ -370,6 +398,7 @@ function leak(m) {
   if (m.fly) { fxSparks(m.x, m.y, m.z, 14, 5, 3, 1.4, .4); fxSmoke(m.x, m.y, m.z, 0, 1, 0, 1.2, .5, .8, .2, .2, .2, .6); }
   else { for (let i = 0; i < 6; i++) fxSmoke(m.x + rr(-.3, .3), m.y + rr(.2, 1), m.z + rr(-.3, .3), rr(-.4, .4), rr(.2, .8), rr(-.4, .4), rr(.6, 1.2), .5, .7, .05, .05, .07, .7, { drag: 2 }); }
   fxEmbers(B.beacon.x, B.beacon.y, B.beacon.z, 26, .5);
-  sfx('leak', B.gate.x, B.gate.z, 1);
+  const gate = m.branch?.independent ? B.westGate : B.gate;
+  sfx('leak', gate.x, gate.z, 1);
   removeMonster(m);
 }
