@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>关于我 — 纸盒人</title>
   <meta name="description" content="纸盒人的个人简历与履历">
-  <link rel="icon" href="./博客.png" type="image/png">
+  <link rel="icon" href="./box-mark.png" type="image/png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="shared.css">
   <style>
@@ -21,16 +21,10 @@
     }
 
     .about-hero .avatar {
+      display: block;
       width: 96px;
       height: 96px;
-      border-radius: 50%;
-      background: var(--gradient-primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.5rem;
       margin: 0 auto 20px;
-      box-shadow: 0 0 40px rgba(0, 212, 255, 0.2);
     }
 
     .about-hero h1 {
@@ -626,7 +620,7 @@
   <!-- ====== 导航栏 ====== -->
   <header class="glass-nav" id="navbar">
     <div class="nav-inner">
-      <a href="index.html" class="logo">纸盒人</a>
+      <a href="index.html" class="logo box-brand"><img src="./box-mark.png" width="36" height="36" alt=""><span class="box-brand-name">纸盒人</span></a>
       <div class="nav-links">
         <a href="index.html">首页</a>
         <a href="index.html#tools">工具</a>
@@ -661,7 +655,7 @@
 
     <!-- 首部 -->
     <section class="about-hero fade-in-up">
-      <div class="avatar"><i class="fas fa-user-astronaut"></i></div>
+      <img class="avatar" src="./box-mark.png" width="96" height="96" alt="">
       <h1>王豪杰 <span class="gradient-text">纸盒人</span></h1>
       <p class="title-line">前端开发工程师 · AI 工具探索者 · 独立开发者</p>
       <div class="quick-info">

@@ -416,6 +416,7 @@ function buildBoard(seed, index) {
   buildReinforcementRoute(B);
   if (huai) { dressBagong(B); buildBagongWestGate(B); }
   dressJinEntrances(B);
+  buildCampSites(B);
   if (plain) scatterPlainTerrain(B); else scatterProps(B);
   finalizeBoard(B);
   return B;
@@ -498,6 +499,7 @@ function scatterPlainTerrain(B) {
     jinPropClear(B, x, z, r) &&
     B.dRoadAt(x, z) > road + r && B.dStrAt(x, z) > ravine + r &&
     B.pads.every(p => dist2(x, z, p.x, p.z) > (1.84 + r) ** 2) &&
+    B.campSites.every(p => dist2(x, z, p.x, p.z) > (2.45 + r) ** 2) &&
     occupied.every(p => dist2(x, z, p[0], p[1]) > (p[2] + r) ** 2);
   const point = () => rng.range(-BH + .65, BH - .65);
   for (const [kind, count, lo, hi] of B.bio.trees) for (let i = 0; i < Math.min(count, 5); i++) {
@@ -596,7 +598,7 @@ function finalizeBoard(B) {
     if (B.reinforcementBridge) sw(B.reinforcementBridge);
     if (B.westGate) sw(B.westGate);
     sw(B.cave.label); sw(B.reinforcement.label);
-    for (const p of B.pads) sw(p); for (const f of B.fires) sw(f); for (const g of B.glows) sw(g); for (const q of B.ponds) sw(q); for (const e of B.env) sw(e);
+    for (const p of B.pads) sw(p); for (const p of B.campSites) sw(p); for (const f of B.fires) sw(f); for (const g of B.glows) sw(g); for (const q of B.ponds) sw(q); for (const e of B.env) sw(e);
     sw(B.beacon); sw(B.gate); sw(B.cave); if (B.bridge) sw(B.bridge); if (B.ravine) sw(B.ravine); if (B.songStandard) sw(B.songStandard); for (const p of B.battlefield || []) sw(p); if (B.fallAt) { sw(B.fallAt); const t = B.fallAt.ox; B.fallAt.ox = B.fallAt.oz; B.fallAt.oz = t; }
     const h0 = B.heightAt; B.heightAt = (x, z) => h0(z, x);
     const d0 = B.dRoadAt; B.dRoadAt = (x, z) => d0(z, x);
@@ -621,6 +623,7 @@ function finalizeBoard(B) {
   { const n = B.n, W = 14; B.ax = new Float32Array(n); B.az = new Float32Array(n);
     for (let i = 0; i < n; i++) { const w = Math.min(W, i, n - 1 - i); let sx = 0, sz = 0; for (let k = -w; k <= w; k++) { sx += B.px[i + k]; sz += B.pz[i + k]; } B.ax[i] = sx / (2 * w + 1); B.az[i] = sz / (2 * w + 1); } }
   for (const p of B.pads) { p.y = p.y0 + .29; p.tower = null; p.face = 0; const lane = p.lane ? B.reinforcement.path : B; const q = pathNear(lane, p.x, p.z, p.s, 30); p.s = q.s; p.face = Math.atan2(lane.px[q.i] - p.x, lane.pz[q.i] - p.z); }
+  B.buildSites = B.pads.concat(B.campSites);
   B.soupsDone = true; setBoardCasting(B, false);
   B.chunks.forEach(c => { c.soup = c.water = null; }); B.structs.forEach(s => { s.soup = s.extras = null; });
 }

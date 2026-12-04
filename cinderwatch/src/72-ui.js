@@ -80,7 +80,7 @@ const UI = (() => {
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
     window.addEventListener('pointerdown', e => {
-      if (MAP_PICKER.active() || audioDialog.open || heroDock.contains(e.target)) return;
+      if (MAP_PICKER.active() || audioDialog.open || customHeroDialog.open || heroDock.contains(e.target)) return;
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
       U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y });
       audioGesture();
@@ -111,8 +111,8 @@ const UI = (() => {
     window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     window.addEventListener('pointerleave', () => { if (!U.ptrs.size) U.inside = false; });
     document.addEventListener('mouseleave', () => { if (!U.ptrs.size) U.inside = false; });
-    window.addEventListener('wheel', e => { if (MAP_PICKER.active() || audioDialog.open) return; const [x, y] = pos(e), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; camZoomTo(camZoomNow() * Math.exp(-clamp(d, -160, 160) * (e.ctrlKey ? .012 : .0024)), x, y, 16); e.preventDefault(); }, { passive: false });
-    const stop = e => { if (!MAP_PICKER.active() && !audioDialog.open && !heroDock.contains(e.target) && e.cancelable) e.preventDefault(); };
+    window.addEventListener('wheel', e => { if (MAP_PICKER.active() || audioDialog.open || customHeroDialog.open) return; const [x, y] = pos(e), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; camZoomTo(camZoomNow() * Math.exp(-clamp(d, -160, 160) * (e.ctrlKey ? .012 : .0024)), x, y, 16); e.preventDefault(); }, { passive: false });
+    const stop = e => { if (!MAP_PICKER.active() && !audioDialog.open && !customHeroDialog.open && !heroDock.contains(e.target) && e.cancelable) e.preventDefault(); };
     for (const ev of ['touchmove', 'touchcancel', 'dblclick', 'gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, stop, { passive: false });
     document.addEventListener('touchstart', e => {
       stop(e); const n = e.touches.length;
@@ -126,7 +126,7 @@ const UI = (() => {
     window.addEventListener('blur', () => U.keys.clear());
     window.addEventListener('contextmenu', e => e.preventDefault());
     window.addEventListener('keydown', e => {
-      if (MAP_PICKER.active() || audioDialog.open) return;
+      if (MAP_PICKER.active() || audioDialog.open || customHeroDialog.open) return;
       if (PAN[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
@@ -181,7 +181,15 @@ const UI = (() => {
     if (!r) return false; const m = min * (R.dpr || 1), mw = Math.max(0, m - r.w) / 2, mh = Math.max(0, m - r.h) / 2;
     return x >= r.x - mw && x <= r.x + r.w + mw && y >= r.y - mh && y <= r.y + r.h + mh;
   }
-  function btnAt(x, y) { const m = U.touch ? 44 : 0; for (const b of U.btns) if (inRect(b, x, y, m)) return b; for (const b of U.hud) if (inRect(b, x, y, m)) return b; return null; }
+  function btnAt(x, y) {
+    for (const b of U.btns) if (inRect(b, x, y, 0)) return b;
+    for (const b of U.hud) if (inRect(b, x, y, 0)) return b;
+    if (U.touch) {
+      for (const b of U.btns) if (inRect(b, x, y, 44)) return b;
+      for (const b of U.hud) if (inRect(b, x, y, 44)) return b;
+    }
+    return null;
+  }
   function hudAt(x, y) { return inRect(U.menuRect, x, y, 0); }
   function callWave() { touchInput(); if (callWaveEarly()) { sfx('uiClick', CAM.x, CAM.z, .8); buzz(10); } else sfx('uiDeny', CAM.x, CAM.z, .5); }
   function audioGesture() { if (!AU.ready) AU.unlock(); }
@@ -189,6 +197,20 @@ const UI = (() => {
   function toggleCommand() { U.setManual(!U.manual); U.idle = 0; sfx('uiClick', CAM.x, CAM.z, .8); }
   function deny() { U.deny = 1; sfx('uiDeny', CAM.x, CAM.z, .6); buzz([18, 40, 18]); }
   function doBuild(pad, kind) { touchInput(); if (buildTower(pad, kind, true)) { sfx('uiClick', pad.x, pad.z, .8); buzz(12); U.menu = null; U.armed = null; return true; } deny(); return false; }
+  function openCamp(site) {
+    if (site.camp?.state === 'build') return;
+    touchInput(); U.armed = null; U.lastTap.t = -9;
+    U.menu = U.menu?.pad === site ? null : { pad: site, t: 0, focus: 0, sel: null };
+    sfx('uiHover', site.x, site.z, .9); buzz(6);
+  }
+  function doCampBuild(site, kind) {
+    if (!buildCamp(site, kind)) { deny(); return; }
+    U.closeMenu(); buzz(12);
+  }
+  function doCampSortie(site) {
+    if (!orderCampSortie(site)) return;
+    U.closeMenu(); buzz(12);
+  }
   function doUpgrade(t) { if (upgradeTower(t, true)) { sfx('uiClick', t.x, t.z, .8); buzz(12); U.menu = null; return true; } deny(); return false; }
   function doHeadquartersUpgrade() {
     if (HERO.level >= 3 || G.paused || G.B.hqBuild) return;
@@ -201,17 +223,19 @@ const UI = (() => {
   function doSell(t) { if (sellTower(t)) { U.menu = null; return true; } return false; }
   function pickKind(kind) {
     touchInput();
+    if (U.menu?.pad.campSite) return;
     if (U.menu && U.menu.pad && !U.menu.headquarters && !U.menu.pad.tower) { doBuild(U.menu.pad, kind); return; }
-    if (U.hover && !U.hover.tower) { doBuild(U.hover.pad, kind); return; }
-    if (U.gp.active && U.gp.sel >= 0 && !G.B.pads[U.gp.sel].tower) { doBuild(G.B.pads[U.gp.sel], kind); return; }
+    if (U.hover && !U.hover.tower && !U.hover.pad.campSite) { doBuild(U.hover.pad, kind); return; }
+    const selected = U.gp.active && G.B.buildSites[U.gp.sel];
+    if (selected && !selected.tower && !selected.campSite) { doBuild(selected, kind); return; }
     U.armed = U.armed === kind ? null : kind; U.menu = null; sfx('uiHover', CAM.x, CAM.z, .7);
   }
   function pickPad(mx, my) {
     if (!G.B || G.phase !== 'play') return null;
     const cam = R.cam; _o.set(mx / R.dw * 2 - 1, 1 - my / R.dh * 2, -1).unproject(cam); cam.getWorldDirection(_d);
     let best = null, bd = 1e9; const slop = U.touch ? clamp(24 * (R.viewW || 40) / (R.cssW || 800), 1.55, 2.3) : 1.55;
-    for (const pad of G.B.pads) {
-      const top = pad.tower ? Math.min(3.4, pad.tower.mounts ? pad.tower.mounts.top : 2) : .1;
+    for (const pad of G.B.buildSites) {
+      const top = pad.campSite ? (pad.camp ? 2.7 : .65) : pad.tower ? Math.min(3.4, pad.tower.mounts ? pad.tower.mounts.top : 2) : .1;
       for (let h = 0; h <= top; h += .6) {
         const t = (pad.y + h - _o.y) / _d.y, x = _o.x + _d.x * t, z = _o.z + _d.z * t, d = Math.hypot(x - pad.x, z - pad.z), r = h === 0 ? slop : slop - .55;
         if (d < r && d + h * .01 < bd) { bd = d; best = pad; }
@@ -265,6 +289,7 @@ const UI = (() => {
       return;
     }
     const h = pickPad(x, y);
+    if (h?.pad.campSite) { openCamp(h.pad); return; }
     if (h) {
       touchInput(); U.lastTap.t = -9;
       if (!h.tower && U.armed) { doBuild(h.pad, U.armed); return; }
@@ -292,22 +317,32 @@ const UI = (() => {
   function pollGamepad(dt) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null; for (const p of pads) if (p && p.connected) { gp = p; break; }
     if (!gp || !G.B || G.phase !== 'play') return;
-    const st = U.gp, b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), was = i => !!st.prev[i], hit = i => b(i) && !was(i);
+    const st = U.gp, sites = G.B.buildSites;
+    if (st.sel >= sites.length) st.sel = 0;
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), was = i => !!st.prev[i], hit = i => b(i) && !was(i);
     let ax = (Math.abs(gp.axes[0]) > .5 ? Math.sign(gp.axes[0]) : 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), ay = (Math.abs(gp.axes[1]) > .5 ? Math.sign(gp.axes[1]) : 0) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
     st.t -= dt;
     if ((ax || ay) && st.t <= 0) {
       st.t = .22; st.active = true; touchInput(); audioGesture();
       if (U.menu) { const n = U.btns.length || 1; U.menu.focus = ((U.menu.focus + (ax || ay)) % n + n) % n; sfx('uiHover', CAM.x, CAM.z, .6); }
       else {
-        const P = G.B.pads; if (st.sel < 0) st.sel = 0; const cur = proj(P[st.sel].x, P[st.sel].y, P[st.sel].z); let best = -1, bs = 1e9;
+        const P = sites; if (st.sel < 0) st.sel = 0; const cur = proj(P[st.sel].x, P[st.sel].y, P[st.sel].z); let best = -1, bs = 1e9;
         P.forEach((p, i) => { if (i === st.sel) return; const q = proj(p.x, p.y, p.z), dx = q.x - cur.x, dy = q.y - cur.y, along = dx * ax + dy * ay; if (along <= 4) return; const off = Math.abs(-dx * ay + dy * ax), sc = along + off * 2.2; if (sc < bs) { bs = sc; best = i; } });
         if (best >= 0) { st.sel = best; sfx('uiHover', CAM.x, CAM.z, .6); }
       }
     }
     if (!ax && !ay) st.t = 0;
-    if (hit(0)) { touchInput(); audioGesture(); st.active = true; if (st.sel < 0) st.sel = 0; if (U.menu) { const bt = U.btns[U.menu.focus]; if (bt) bt.fn(); } else { const pad = G.B.pads[st.sel]; U.menu = { pad, tower: pad.tower, t: 0, focus: 0, sel: null, sellArm: false }; sfx('uiHover', pad.x, pad.z, .9); } }
+    if (hit(0)) {
+      touchInput(); audioGesture(); st.active = true; if (st.sel < 0) st.sel = 0;
+      if (U.menu) U.btns[U.menu.focus]?.fn();
+      else {
+        const pad = sites[st.sel];
+        if (pad.campSite) openCamp(pad);
+        else { U.menu = { pad, tower: pad.tower, t: 0, focus: 0, sel: null, sellArm: false }; sfx('uiHover', pad.x, pad.z, .9); }
+      }
+    }
     if (hit(1)) { U.closeMenu(); touchInput(); }
-    if (hit(2)) { const pad = st.sel >= 0 ? G.B.pads[st.sel] : null; if (pad && pad.tower) { touchInput(); doUpgrade(pad.tower); } }
+    if (hit(2) && sites[st.sel]?.tower) { touchInput(); doUpgrade(sites[st.sel].tower); }
     if (hit(3) || hit(9)) callWave();
     for (let i = 0; i < 16; i++) st.prev[i] = b(i);
   }
@@ -324,19 +359,27 @@ const UI = (() => {
     if (U.keys.size) { let kx = 0, ky = 0; for (const k of U.keys) { kx += PAN[k][0]; ky += PAN[k][1]; } if (kx || ky) { CAM.za = null; camPan(kx * R.dh * .9 * dt, ky * R.dh * .9 * dt); } }
     if (U.tip) { U.tip.t += dt; if (U.tip.t > 5.2) U.tip = null; } else if (U.tips.length && U.titleT > 7.5) U.tip = { type: U.tips.shift(), t: 0 };
     if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > .02) fixPageZoom();
-    if (!MAP_PICKER.active() && !audioDialog.open) pollGamepad(dt);
+    if (!MAP_PICKER.active() && !audioDialog.open && !customHeroDialog.open) pollGamepad(dt);
     if (U.menu) { U.menu.t += dt; if ((U.menu.tower && !U.menu.tower.alive) || G.phase !== 'play' || (U.menu.headquarters && G.paused)) U.menu = null; else if (!U.menu.headquarters && U.menu.pad.tower !== U.menu.tower) U.menu.tower = U.menu.pad.tower; }
     if (G.phase !== 'play') { U.armed = null; U.hover = null; }
     else U.hover = (U.inside && !U.touch && !U.hotBtn && !U.panning) ? pickPad(U.mx, U.my) : null;
     if (U.goldShown > G.gold) U.goldShown = G.gold;
     if (!U.coins.length && U.goldShown < G.gold) U.goldShown = Math.min(G.gold, U.goldShown + Math.max(1, (G.gold - U.goldShown) * 6 * dt));
-    const tgt = U.menu ? U.menu : (U.gp.active && U.gp.sel >= 0 && G.phase === 'play' ? { pad: G.B.pads[U.gp.sel], tower: G.B.pads[U.gp.sel].tower } : U.hover);
+    const gpPad = U.gp.active && G.B.buildSites[U.gp.sel];
+    const tgt = U.menu || (gpPad ? { pad: gpPad, tower: gpPad.tower } : U.hover);
     if (tgt && G.B && G.phase === 'play') {
       const pad = tgt.pad, pulse = .5 + .5 * Math.sin(G.t * 5);
-      setRing(U.padMesh, pad.x, pad.z, 1.5, .1); U.padMesh.material.opacity = .45 + .25 * pulse;
-      let range = 0; if (tgt.tower) range = tgt.tower.range; else { const kind = (U.menu && (U.menu.sel || (U.hotBtn && U.hotBtn.kind))) || U.armed || (U.menu && U.btns[U.menu.focus] && U.gp.active && U.btns[U.menu.focus].kind) || 'archer'; range = towerDefinition(kind).range[0]; }
-      if (tgt.headquarters) U.rangeMesh.visible = false;
-      else { setRing(U.rangeMesh, pad.x, pad.z, range, .07); U.rangeMesh.material.opacity = .34; }
+      setRing(U.padMesh, pad.x, pad.z, pad.campSite ? 2.05 : 1.5, .1); U.padMesh.material.opacity = .45 + .25 * pulse;
+      let range = 0, center = pad;
+      const chosen = U.menu?.sel || U.hotBtn?.kind || (U.gp.active && U.btns[U.menu?.focus]?.kind);
+      if (pad.campSite) {
+        if ((pad.camp?.kind || chosen) === 'barracks') {
+          center = pathAt(pad.lane ? G.B.reinforcement.path : G.B, pad.s, {});
+          range = CAMP.barracks.range;
+        }
+      } else if (!tgt.headquarters) range = tgt.tower?.range ?? towerDefinition(chosen || U.armed || 'archer').range[0];
+      if (!range) U.rangeMesh.visible = false;
+      else { setRing(U.rangeMesh, center.x, center.z, range, .07); U.rangeMesh.material.opacity = .34; }
     } else { U.padMesh.visible = false; U.rangeMesh.visible = false; }
     const hero = selectedHero();
     U.heroRing.visible = U.heroTarget.visible = false;
@@ -348,12 +391,57 @@ const UI = (() => {
     R.canvas.style.cursor = U.panning ? 'grabbing' : (U.hotBtn || U.hover || U.hudHot || heroHover) ? 'pointer' : hero && !G.paused ? 'crosshair' : 'default';
   }
 
+  function drawHeroFeedback() {
+    if (G.phase !== 'play') return;
+    const { s } = U;
+    const c = U.ctx, placed = [], badgeHeight = (PX.LINE + 6) * s;
+    const badge = (unit, height, label, color) => {
+      const p = proj(unit.x, unit.y + height, unit.z);
+      const w = tw(label) + 8 * s;
+      const left = p.x - w / 2;
+      if (left < 0 || left + w > R.dw || p.y > R.dh - 32 * s) return;
+      let top = p.y;
+      for (const other of placed) {
+        if (left < other.right && left + w > other.left && top < other.bottom && top + badgeHeight > other.top) {
+          top = other.bottom + 2 * s;
+        }
+      }
+      if (top < R.hudTop + 4 * s || top > R.dh - 32 * s) return;
+      placed.push({ left, right: left + w, top, bottom: top + badgeHeight });
+      placed.sort((a, b) => a.top - b.top);
+      plate(left, top, w, badgeHeight, { bd: color });
+      text(label, p.x, top + 3 * s, color, { align: 'c' });
+    };
+    const { mark, units: { li, zhang } } = HERO;
+    const target = mark?.monster;
+    if (target && G.t < mark.end && target.vis && !target.dead && !target.dying && target.hp > 0) {
+      badge(target, target.hitH * 2 + 1.45, '集火', '#ffcf74');
+    }
+    if (li?.active > 0 && !li.retreat) {
+      let blocked = 0;
+      for (const enemy of G.mons) {
+        if (!enemy.heroBlock || enemy.dead || enemy.dying) continue;
+        blocked++;
+        const { x, y } = proj(enemy.x, enemy.y + enemy.hitH * 2 + .5, enemy.z);
+        c.fillStyle = COLR.dark;
+        c.fillRect(x - 4 * s, y - 3 * s, 8 * s, 5 * s);
+        c.fillStyle = '#a4dbff';
+        c.fillRect(x - 2 * s, y - 2 * s, 4 * s, 2 * s);
+      }
+      badge(li, 3.65, `拦截 ${blocked}/4`, '#a4dbff');
+    }
+    if (zhang?.active > 0 && !zhang.retreat) {
+      badge(zhang.site, 1.35, '伏击减速', '#95efda');
+    }
+  }
+
   function draw() {
     const c = U.ctx, s = U.s, W = R.dw, H = R.dh, pad = 5 * s, LH = PX.LINE * s;
     updateHeroPanel();
     c.clearRect(0, 0, W, H); U.btns.length = 0; let hot = null;
     const pix = Math.max(1, Math.round(R.dh / R.ih));
-    if (G.phase === 'play') {
+    const forecast = G.phase === 'play' && !G.spawning && !G.bossWave ? G.dualWave : null;
+    if (G.phase === 'play' && !forecast) {
       const { x, y, z } = G.B.cave.label, p = proj(x, y, z), name = G.B.bio.enemyStart.name;
       const half = tw(name) / 2 + 4 * s;
       if (p.x >= half && p.x <= W - half && p.y > R.safe[1] + 28 * s && p.y < H - LH - 24 * s) {
@@ -367,7 +455,17 @@ const UI = (() => {
       c.fillStyle = COLR.dark; c.fillRect(x - pix, y - pix, w + 2 * pix, h + 2 * pix);
       c.fillStyle = b.man ? '#7fb6ea' : (b.f > .5 ? '#d9a13c' : b.f > .25 ? '#e0762c' : '#e04a32'); c.fillRect(x, y, Math.max(pix, Math.round(w * b.f)), h);
       c.globalAlpha = 1;
-      if (b.boss || b.hero) text(b.name, p.x, y - LH - 2 * pix, COLR.tx, { align: 'c', outline: COLR.dark });
+      if (b.custom) {
+        c.save();
+        c.font = `600 ${7 * s}px CinderwatchSC, system-ui, sans-serif`;
+        c.textAlign = 'center';
+        c.lineWidth = 2 * s;
+        c.strokeStyle = COLR.dark;
+        c.fillStyle = COLR.tx;
+        c.strokeText(b.name, p.x, y - 4 * pix);
+        c.fillText(b.name, p.x, y - 4 * pix);
+        c.restore();
+      } else if (b.boss || b.hero) text(b.name, p.x, y - LH - 2 * pix, COLR.tx, { align: 'c', outline: COLR.dark });
     }
     const [iL, iT, iR, iB] = R.safe, Wr = W - iR, Hb = H - iB, tch = U.touch, mouse = U.inside && !tch && !U.panning;
     const over = (x, y, w, h) => mouse && U.mx >= x && U.mx <= x + w && U.my >= y && U.my <= y + h;
@@ -381,9 +479,9 @@ const UI = (() => {
       PX.icon(c, st[0], x, iy, s, st[0] === 'flame' ? .55 + .45 * (G.lives / G.maxLives) : 1); if (st[0] === 'coin') { goldPos.x = x + iw * s / 2; goldPos.y = iy + ih * s / 2; }
       x += iw * s + 2 * s; text(st[1], x, y0 + Math.round((hS - LH) / 2) + s, st[2]); x += Math.max(tw(st[1]), tw('000')) + 6 * s;
     }
-    const wn = waveLabel(Math.max(1, waveNumber())), callable = G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4;
+    const wn = waveLabel(forecast ? G.level * 5 + G.k + 1 : Math.max(1, waveNumber())), callable = G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4;
     let sub, frac = -1;
-    if (G.phase === 'play') { if (!G.spawning && !G.bossWave && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? '提前开波 +' + Math.round(G.nextIn * 3) : `${Math.ceil(G.nextIn)} 秒后开波`; frac = 1 - G.nextIn / 6.5; } else { const n = G.mons.length + G.queue.length; sub = `敌军 ${n}`; } }
+    if (G.phase === 'play') { if (!G.spawning && !G.bossWave && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? '提前开波 +' + Math.round(G.nextIn * 3) : `${Math.ceil(G.nextIn)} 秒后开波`; frac = 1 - G.nextIn / (forecast ? DUAL_WAVE_WAIT : 6.5); } else { const n = G.mons.length + G.queue.length; sub = `敌军 ${n}`; } }
     else sub = G.phase === 'defeat' ? defeatLabel(G.B) : G.phase === 'clear' ? victoryLabel(G.B) : '战场重塑中';
     const bw = PX.iconSize('banner')[0] * s, wW = Math.max(bw + 3 * s + tw(wn), tw(sub), tw('0 秒后开波'), tw('提前开波 +00')) + pad * 2 + 4 * s, hW = LH * 2 + pad * 2 + s;
     const you = U.playerActive(), ct = you ? '玩家指挥' : '自动指挥', cs = you ? '交还指挥' : '点地基接管';
@@ -403,6 +501,33 @@ const UI = (() => {
     const hotC = over(xc, yc, cW, hW); U.cmdRect = { id: 'cmd', x: xc, y: yc, w: cW, h: hW, hot: hotC, fn: toggleCommand, hud: true }; U.hud.push(U.cmdRect); if (hotC) U.hudHot = true;
     plate(xc, yc, cW, hW, hotC ? { bd: COLR.bdHi, bg: COLR.bg2 } : you ? { bd: COLR.bdHi } : {});
     PX.icon(c, ic, xc + pad, yc + pad - s, s); text(ct, xc + pad + icw + 3 * s, yc + pad, you ? COLR.amber : COLR.tx); text(cs, xc + pad, yc + pad + LH + s, COLR.dim);
+    if (forecast) {
+      const scale = Math.max(1, Math.min(s, Math.floor((Wr - iL - pad * 4) / Math.max(...forecast.lines.map(line => tw(line) / s)))));
+      const width = Math.max(...forecast.lines.map(line => tw(line) * scale / s)) + pad * 2;
+      const height = PX.LINE * scale * 2 + pad * 2;
+      const top = R.hudTop + 4 * s;
+      plate(W / 2 - width / 2, top, width, height);
+      forecast.lines.forEach((line, i) => {
+        PX.text(c, line, W / 2, top + pad + i * PX.LINE * scale, scale, forecast.main === i ? COLR.amber : COLR.tx, { align: 'c' });
+      });
+      R.hudTop = top + height;
+      const markers = [G.B.cave, G.B.reinforcement].map(({ label: { x, y, z } }, i) => {
+        const point = proj(x, y, z);
+        return { x: point.x, y: point.y, label: i === 0 ? '东线' : '西线', index: i };
+      });
+      const markerWidth = Math.max(...markers.map(m => tw(m.label))) + 2 * pad;
+      const markerHeight = LH + 2 * pad;
+      const [upper, lower] = markers.sort((a, b) => a.y - b.y);
+      if (Math.abs(upper.x - lower.x) < markerWidth && lower.y - upper.y < markerHeight) {
+        upper.y = lower.y - markerHeight - 2 * s;
+      }
+      for (const { x, y, label, index } of markers) {
+        if (x < iL + markerWidth / 2 || x > Wr - markerWidth / 2 || y < R.hudTop + LH || y > Hb - 5 * LH) continue;
+        plate(x - markerWidth / 2, y - pad, markerWidth, markerHeight);
+        text(label, x, y, forecast.main === index ? COLR.amber : COLR.tx, { align: 'c' });
+      }
+    }
+    drawHeroFeedback();
     const dpr = R.dpr || 1;
     const hB = LH + pad * 2 - s, zb = tch ? Math.max(22 * s, Math.round(40 * dpr)) : hB;
     const yB = Hb - zb - 5 * s;
@@ -440,6 +565,26 @@ const UI = (() => {
       plate(xf2, yf, w, hB, hotF ? { bd: COLR.bdHi, bg: COLR.bg2 } : { bd: '#8a6a3a' }); text(lbl, xf2 + pad, yf + pad - s, COLR.tx);
       U.followRect = { id: 'follow', x: xf2, y: yf, w, h: hB, hot: hotF, fn: () => { camReset(); sfx('uiClick', CAM.x, CAM.z, .6); }, hud: true }; U.hud.push(U.followRect); if (hotF) U.hudHot = true; if (!fits) yUp = Math.min(yUp, yf - g3);
     } else U.followRect = null;
+    const homeLabel = '返回主页';
+    const homeW = Math.max(zb, tw(homeLabel) + 2 * pad);
+    const rightLimit = U.followRect?.y === yB + Math.round((zb - hB) / 2) ? U.followRect.x : xr;
+    const editorLabel = '自创武将', editorW = Math.max(zb, tw(editorLabel) + 2 * pad);
+    const linksW = homeW + g3 + editorW;
+    const homeFits = mapFits && xl + linksW + g3 <= rightLimit;
+    const leftEdge = 5 * s + iL;
+    const shareMapRow = !mapFits && mapX + mapW + g3 + linksW <= Wr - 5 * s;
+    const homeX = homeFits ? xl : shareMapRow ? mapX + mapW + g3 : leftEdge;
+    let homeY = homeFits ? yB : yB - zb - g3;
+    if (!homeFits && !mapFits && !shareMapRow) homeY = mapY - zb - g3;
+    const follow = U.followRect;
+    if (!homeFits && follow && homeX + linksW + g3 > follow.x && homeY + zb > follow.y) {
+      homeY = Math.min(homeY, follow.y - zb - g3);
+    }
+    sq('home', homeX, homeW, () => window.location.assign('../index.html'), null,
+      (x, y) => text(homeLabel, x + homeW / 2, y + Math.round((zb - LH) / 2) + s, COLR.tx, { align: 'c' }), false, homeY);
+    sq('custom-hero', homeX + homeW + g3, editorW, openCustomHeroEditor, null,
+      (x, y) => text(editorLabel, x + editorW / 2, y + Math.round((zb - LH) / 2) + s, COLR.amber, { align: 'c' }), false, homeY);
+    if (!homeFits) yUp = Math.min(yUp, homeY - g3);
     const cornersInUse = U.hud.slice(cornerStart).sort((a, b) => b.y - a.y);
     const previousLift = (U.heroDockLift || 0) * dpr;
     const dockBoxes = [heroPanel, heroFeedback].filter(el => !el.hidden).map(el => {
@@ -509,9 +654,24 @@ const UI = (() => {
       const m = U.msg; m.t += R.frameDt; const a = sat(Math.min(m.t * 3, (m.dur - m.t) * 2));
       if (m.t >= m.dur) U.msg = null; else if (!U.menu) { let sc = s + (m.big ? 2 : 1); while (sc > 2 && PX.measure(m.text) * sc + pad * 4 > Wr - iL - 6 * s) sc--; const w = PX.measure(m.text) * sc + pad * 4, h = PX.LINE * sc + pad * 2; c.globalAlpha = a; const yb = Math.max(Math.round(H * .2), y0 + topH + 4 * s); plate(Math.round(W / 2 - w / 2), yb, w, h, { bd: m.big ? COLR.ember : COLR.bdHi }); PX.text(c, m.text, W / 2, yb + pad, sc, m.big ? '#ffd9a8' : COLR.tx, { align: 'c' }); c.globalAlpha = 1; }
     }
+    if (G.phase === 'play' && !U.menu) for (const site of G.B.campSites) {
+      const camp = site.camp, d = camp && CAMP[camp.kind];
+      if (camp?.state === 'build') continue;
+      const label = d?.name || '营地';
+      const icon = d?.icon || 'banner', iw = PX.iconSize(icon)[0] * s;
+      const p = proj(site.x, site.y + (!camp ? .75 : camp.kind === 'barracks' ? 3 : 2.4), site.z);
+      const w = iw + tw(label) + 11 * s, h = LH + 6 * s, x = Math.round(p.x - w / 2), y = Math.round(p.y - h);
+      if (x < iL || x + w > Wr || y < R.hudTop + 3 * s || y + h > bottom - 3 * s) continue;
+      const id = `camp-site-${site.slot}`, hot = over(x, y, w, h), ready = canCampSortie(site);
+      U.hud.push({ id, x, y, w, h, fn: () => openCamp(site), hud: true });
+      if (hot) U.hudHot = true;
+      plate(x, y, w, h, { bd: hot ? COLR.bdHi : ready ? COLR.ok : '#8a6a3a' });
+      PX.icon(c, icon, x + 4 * s, y + 3 * s, s);
+      text(label, x + iw + 7 * s, y + 3 * s, ready ? COLR.ok : COLR.amber);
+    }
     U.menuRect = null;
     if (U.menu && G.phase === 'play') {
-      const m = U.menu, p = proj(m.pad.x, m.pad.y + (m.headquarters ? 3.2 : m.tower ? Math.min(3.6, m.tower.mounts.top) : 1.2), m.pad.z), a = sat(m.t * 8), mp = 6 * s;
+      const m = U.menu, p = proj(m.pad.x, m.pad.y + (m.headquarters ? 3.2 : m.pad.camp?.kind === 'barracks' ? 2.55 : m.pad.camp ? 2 : m.tower ? Math.min(3.6, m.tower.mounts.top) : 1.2), m.pad.z), a = sat(m.t * 8), mp = 6 * s;
       const button = (bx, by, bw2, bh2, id, enabled, fn, kind, on) => {
         const ov = over(bx, by, bw2, bh2) && !U.gp.active, focused = U.gp.active && U.btns.length === m.focus;
         const b = { id, fn, kind, x: bx, y: by, w: bw2, h: bh2 }; U.btns.push(b); if (ov) hot = b; const down = U.press === id, lit = ov || focused || on || down;
@@ -520,28 +680,69 @@ const UI = (() => {
       };
       const place = (wP, hP) => { const below = p.y - hP - 7 * s < y0 + topH + 2 * s && p.y + 26 * s + hP < bottom - 4 * s; return [clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s), below ? Math.round(p.y + 26 * s) : clamp(Math.round(p.y - hP - 7 * s), Math.min(y0 + topH + 4 * s, bottom - hP - 4 * s), bottom - hP - 4 * s)]; };
       c.globalAlpha = a;
-      if (!m.tower && !m.headquarters) {
-        const bwid = 31 * s, bh = 35 * s, gapb = 3 * s, rowW = 4 * bwid + 3 * gapb;
-        let lit = null; const fk = U.gp.active ? TOWER_KINDS[m.focus % 4] : null;
-        const lines = k => k ? [towerVisualCopy(k).name, ...towerVisualCopy(k).desc] : tch ? ['选择塔型', '点选图标查看说明，', '再点一次即可建造。'] : ['选择塔型', '悬停查看塔型说明，', '也可按 1-4 选塔。'];
-        let textW = tw('再点一次建造'); for (const k of [null].concat(TOWER_KINDS)) for (const l of lines(k)) textW = Math.max(textW, tw(l));
+      const campSite = m.pad.campSite, camp = m.pad.camp;
+      if (camp) {
+        const site = m.pad, building = camp.state === 'build';
+        const d = CAMP[camp.kind], ready = canCampSortie(site);
+        let action = '出击';
+        if (camp?.squad && !ready) {
+          action = G.paused ? '已暂停' : camp.sortie > 0 && camp.squad.men.length ? `出击中 ${Math.ceil(camp.sortie)} 秒` :
+            camp.squad.men.length ? '撤回中' : camp.waveUsed === G.k && G.k > 0 ? '本波已出击' : '等待开波';
+        }
+        const headings = [d.name, camp.squad ? '3 名守军 · 每波一次' : `波次结算 +${d.income} 金币`];
+        const bh = Math.max(26 * s, tch ? 44 * dpr : 0), gap = 3 * s;
+        const wP = Math.min(boxW, Math.max(103 * s, ...headings.map(tw)) + mp * 2);
+        const hP = mp * 2 + LH * headings.length + (camp.squad && !building ? bh + gap : 0);
+        const [px, py] = place(wP, hP), bx = px + mp, bw = wP - mp * 2;
+        U.menuRect = { x: px, y: py, w: wP, h: hP };
+        plate(px, py, wP, hP);
+        headings.forEach((line, i) => text(line, bx, py + mp + i * LH, i ? COLR.dim : COLR.amber));
+        const by = py + mp + headings.length * LH + gap;
+        if (!building && camp.squad) {
+          const r = button(bx, by, bw, bh, 'camp-sortie', ready, () => doCampSortie(site), null, false);
+          const iy = by + Math.round((bh - LH) / 2) + r.dy;
+          PX.icon(c, 'helm', bx + 5 * s, iy, s, ready ? 1 : .45);
+          text(action, bx + 19 * s, iy, ready ? COLR.ok : COLR.dim);
+        }
+      } else if (!m.tower && !m.headquarters) {
+        const kinds = campSite ? Object.keys(CAMP) : TOWER_KINDS;
+        const bwid = 31 * s, bh = 35 * s, gapb = 3 * s, rowW = kinds.length * bwid + (kinds.length - 1) * gapb;
+        const hasSupply = campSite && G.B.campSites.some(p => p.camp?.kind === 'supply');
+        const cost = k => campSite ? CAMP[k].cost : towerDefinition(k).cost[0];
+        const canBuild = k => campSite ? canBuildCamp(m.pad, k) : G.gold >= cost(k);
+        let lit = null; const fk = U.gp.active ? kinds[m.focus % kinds.length] : null;
+        const lines = k => {
+          const title = campSite ? '选择建筑' : '选择塔型';
+          if (!k) return tch ? [title, '点选图标查看说明，', '再点一次即可建造。'] : campSite ? [title, '悬停查看建筑说明。'] : [title, '悬停查看塔型说明，', '也可按 1-4 选塔。'];
+          if (!campSite) { const d = towerVisualCopy(k); return [d.name, ...d.desc]; }
+          if (k === 'barracks') return [CAMP[k].name, '每波可出击一次。', '派 3 名守军拦截敌军。'];
+          return [CAMP[k].name, `波次结算 +${CAMP[k].income} 金币。`, '每图限建一座。'];
+        };
+        let textW = tw('再点一次建造'); for (const k of [null].concat(kinds)) for (const l of lines(k)) textW = Math.max(textW, tw(l));
         const wP = Math.max(rowW, textW) + mp * 2, hP = mp * 2 + LH + 3 * s + bh + 4 * s + LH * 3 + 2 * s + (tch ? LH + s : 0), [px, py] = place(wP, hP);
         U.menuRect = { x: px, y: py, w: wP, h: hP };
-        plate(px, py, wP, hP); text('在此建塔', px + mp, py + mp - s, COLR.amber);
+        plate(px, py, wP, hP); text(campSite ? '在此建造' : '在此建塔', px + mp, py + mp - s, COLR.amber);
         const bx0 = px + Math.round((wP - rowW) / 2), by = py + mp + LH + 3 * s;
-        TOWER_KINDS.forEach((kind, i) => {
-          const d = towerDefinition(kind), can = G.gold >= d.cost[0], bx = bx0 + i * (bwid + gapb);
-          const r = button(bx, by, bwid, bh, 'b' + kind, can, () => { if (U.touch && m.sel !== kind) { m.sel = kind; sfx('uiHover', m.pad.x, m.pad.z, .8); } else doBuild(m.pad, kind); }, kind, m.sel === kind);
-          const icon = towerVisualCopy(kind).icon, [iw] = PX.iconSize(icon);
+        kinds.forEach((kind, i) => {
+          const price = String(cost(kind)), can = canBuild(kind), bx = bx0 + i * (bwid + gapb);
+          const r = button(bx, by, bwid, bh, (campSite ? 'camp-' : 'b') + kind, can, () => {
+            if (U.touch && !U.gp.active && m.sel !== kind) { m.sel = kind; sfx('uiHover', m.pad.x, m.pad.z, .8); }
+            else if (campSite) doCampBuild(m.pad, kind);
+            else doBuild(m.pad, kind);
+          }, kind, m.sel === kind);
+          const icon = campSite ? CAMP[kind].icon : towerVisualCopy(kind).icon, [iw] = PX.iconSize(icon);
           PX.icon(c, icon, bx + Math.round((bwid - iw * s) / 2), by + 6 * s + r.dy, s, can ? 1 : .45);
-          if (!tch) text('' + (i + 1), bx + 3 * s, by + 2 * s + r.dy, COLR.dim);
-          const cw2 = 8 * s + 2 * s + tw('' + d.cost[0]), cx0 = bx + Math.round((bwid - cw2) / 2);
-          PX.icon(c, 'coin', cx0, by + bh - LH - 3 * s + r.dy, s, can ? 1 : .5); text('' + d.cost[0], cx0 + 10 * s, by + bh - LH - 3 * s + r.dy, can ? COLR.amber : COLR.red);
+          if (!tch && !campSite) text('' + (i + 1), bx + 3 * s, by + 2 * s + r.dy, COLR.dim);
+          const cw2 = 10 * s + tw(price), cx0 = bx + Math.round((bwid - cw2) / 2);
+          PX.icon(c, 'coin', cx0, by + bh - LH - 3 * s + r.dy, s, can ? 1 : .5); text(price, cx0 + 10 * s, by + bh - LH - 3 * s + r.dy, can ? COLR.amber : COLR.red);
           if (r.lit) lit = kind;
         });
         const ls = lines(lit || fk), ty = by + bh + 4 * s;
         text(ls[0], px + mp, ty, lit || fk ? COLR.tx : COLR.dim); text(ls[1], px + mp, ty + LH + s, COLR.dim); if (ls[2]) text(ls[2], px + mp, ty + LH * 2 + s, COLR.dim);
-        if (tch && m.sel) { const can = G.gold >= towerDefinition(m.sel).cost[0]; text(can ? '再点一次建造' : '金币不足', px + mp, ty + LH * 3 + 2 * s, can ? COLR.amber : COLR.red); }
+        if (tch && m.sel) {
+          const can = canBuild(m.sel);
+          text(can ? '再点一次建造' : m.sel === 'supply' && hasSupply ? '每图限建一座' : '金币不足', px + mp, ty + LH * 3 + 2 * s, can ? COLR.amber : COLR.red);
+        }
       } else {
         const headquarters = m.headquarters, t = m.tower;
         const level = headquarters ? HERO.level - 1 : t.lvl;

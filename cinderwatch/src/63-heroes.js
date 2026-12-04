@@ -5,6 +5,7 @@ const HERO_INFO = {
   zhang: { name: '张荣', skill: '缩头滩伏击', cooldown: 21, color: 0x387065, role: 'militia' },
 };
 const HERO = { level: 1, recruited: new Set(), units: {}, selected: null, aim: null, mark: null, kits: {}, note: '', noteUntil: 0 };
+const ZHANG_AMBUSH_RADIUS = 4.4;
 const HERO_ATTACK = {
   yue: { range: 1.95, damage: 18, duration: .64, recovery: .45 },
   zhang: { range: 6, damage: 15, duration: .75, recovery: .55, ranged: true },
@@ -29,6 +30,7 @@ function resetHeroes(B) {
   Object.assign(li, heroStation(B, li.s, .15));
   li.post = { x: li.x, y: li.y, z: li.z, s: li.s, yaw: li.yaw };
   HERO.units.zhang.site = pathAt(B, ambushS, {});
+  installCustomHero(B, customHeroProfile);
   HERO.selected = HERO.aim = HERO.mark = null;
   HERO.noteUntil = 0;
 }
@@ -67,6 +69,7 @@ function useHero(id) {
   const unit = HERO.units[id];
   if (!heroAvailable(unit)) return false;
   UI.closeMenu();
+  if (id === 'custom') return castCustomHero(unit);
   if (id === 'yue') {
     HERO.aim = HERO.aim === id ? null : id;
     heroNote(HERO.aim ? '点选敌军，让射程内的弩楼集火。' : '已取消选敌');
@@ -103,6 +106,22 @@ function heroArrowArmor(tower, monster, armor) {
   return tower?.kind === 'archer' && HERO.mark?.monster === monster && G.t < HERO.mark.end ? lerp(armor, 1, .48) : armor;
 }
 
+function heroAttackImpact(id, target, dx, dz) {
+  const x = target.x - dx * target.rad * .45;
+  const y = target.y + Math.max(.45, target.hitH);
+  const z = target.z - dz * target.rad * .45;
+  if (id === 'yue') {
+    fxTimed(5, x, y, z, 1.45, 1.1, 4.3, 2.5, .85, .9, .15);
+    fxSparks(x, y, z, 4, 3.1, 3.5, 1.9, .55, { size: .078 });
+  } else if (id === 'li') {
+    fxTimed(5, x, y, z, 1.15, 1.15, 1.35, 2.9, 4.2, .85, .16);
+    fxSparks(x, y, z, 3, 2.2, 1.3, 2.6, 3.9, { size: .075 });
+  } else if (id === 'zhang' || id === 'custom') {
+    fxTimed(5, x, y, z, .95, .95, .85, 3.7, 2.9, .86, .14);
+    fxSparks(x, y, z, 3, 2.6, .85, 3.3, 2.45, { size: .064 });
+  }
+}
+
 function updateHeroAttack(unit, attack, dt) {
   const inRange = monster => monster?.vis && !monster.dead && !monster.dying && monster.hp > 0 &&
     (attack.ranged || (!monster.fly && Math.abs(monster.y - unit.y) < 1.15)) &&
@@ -132,7 +151,7 @@ function updateHeroAttack(unit, attack, dt) {
   }
   if (before < .52 && unit.atk >= .52 && inRange(target)) {
     if (attack.ranged) {
-      shootArrow(unit.x + Math.sin(unit.yaw) * .45, unit.y + 1.2, unit.z + Math.cos(unit.yaw) * .45, target, attack.damage, null);
+      shootArrow(unit.x + Math.sin(unit.yaw) * .45, unit.y + 1.2, unit.z + Math.cos(unit.yaw) * .45, target, attack.damage, null, unit.id);
       sfx('bow', unit.x, unit.z, .56);
     } else {
       strike(unit, target, attack.damage, true);
@@ -167,7 +186,7 @@ function updateHeroMove(unit, dt) {
   const distance = Math.hypot(dx, dz), move = 4.4 * dt;
   if (distance <= move) {
     Object.assign(unit, destination);
-    if (unit.id === 'li') unit.post = destination;
+    if (unit.id === 'li' || unit.id === 'custom') unit.post = destination;
     unit.destination = null;
     unit.mv = 0;
     return;
@@ -182,18 +201,19 @@ function updateHeroMove(unit, dt) {
 
 function updateHeroes(dt) {
   if (G.phase !== 'play') return;
-  const { yue, li, zhang } = HERO.units;
+  const { yue, li, zhang, custom } = HERO.units;
   for (const unit of Object.values(HERO.units)) {
     unit.cd = Math.max(0, unit.cd - dt);
     unit.active = Math.max(0, unit.active - dt);
     unit.flash = Math.max(0, unit.flash - dt * 4);
     unit.flinch = Math.max(0, unit.flinch - dt * 4.5);
   }
-  updateHeroMove(yue, dt);
-  updateHeroMove(li, dt);
-  updateHeroMove(zhang, dt);
+  for (const id of HERO.recruited) updateHeroMove(HERO.units[id], dt);
   if (HERO.recruited.has('yue') && !yue.destination) updateHeroAttack(yue, HERO_ATTACK.yue, dt);
   if (HERO.recruited.has('zhang') && !zhang.destination) updateHeroAttack(zhang, HERO_ATTACK.zhang, dt);
+  if (custom && HERO.recruited.has('custom') && !custom.destination) {
+    updateHeroAttack(custom, custom.profile.role === 'archer' ? HERO_ATTACK.zhang : HERO_ATTACK.yue, dt);
+  }
   for (const monster of G.mons) monster.heroBlock = false;
   if (HERO.recruited.has('li') && !li.retreat && !li.destination) {
     const limit = li.active > 0 ? 4 : 1;
@@ -211,7 +231,7 @@ function updateHeroes(dt) {
       li.ph = (li.ph + dt * 5) % TAU;
       li.atk = (li.atk < 0 ? 0 : li.atk + dt * 1.5) % 1;
       li.hitIn = (li.hitIn || 0) - dt;
-      if (li.hitIn <= 0) { li.hitIn = .85; hitMonster(target, li.active > 0 ? 18 : 12, 'sword', 0, 0, null); }
+      if (li.hitIn <= 0) { li.hitIn = .85; hitMonster(target, li.active > 0 ? 18 : 12, 'sword', 0, 0, null, true, li.id); }
       if (li.hp <= 0) {
         retreatHero(li);
         for (const m of threats) m.heroBlock = false;
@@ -222,7 +242,7 @@ function updateHeroes(dt) {
     zhang.fleetAge += dt;
     const site = zhang.site;
     for (const m of G.mons) {
-      if (!m.dead && !m.fly && m.vis && dist2(site.x, site.z, m.x, m.z) < 4.4 ** 2) {
+      if (!m.dead && !m.fly && m.vis && dist2(site.x, site.z, m.x, m.z) < ZHANG_AMBUSH_RADIUS ** 2) {
         if (m.slowF < .58) m.slowF = .58;
         m.slowT = Math.max(m.slowT, 1.05);
       }
@@ -245,20 +265,15 @@ function heroKit(id) {
 function drawHeroes() {
   for (const unit of Object.values(HERO.units)) {
     if (!HERO.recruited.has(unit.id) || unit.retreat) continue;
-    unit.bow = unit.id === 'zhang';
+    unit.bow = unit.id === 'zhang' || unit.profile?.role === 'archer';
     unit.weapon = unit.bow ? null : KIT.item.blade;
     unit.shield = unit.id === 'li' ? KIT.item.shieldH : null;
-    unit.tint = unit.id === 'li' ? [.82, 1, 1.2] : unit.id === 'zhang' ? [.84, 1.13, .97] : [1.16, .86, .76];
+    unit.tint = unit.appearance?.tint ?? (unit.id === 'li' ? [.82, 1, 1.2] : unit.id === 'zhang' ? [.84, 1.13, .97] : [1.16, .86, .76]);
     rigDefender(unit);
     const shift = unit.id === 'yue' && unit.active > 0 ? .35 : 0;
-    heroKit(unit.id).put(xf(_M[24], null, unit.x - .75, unit.y + shift, unit.z + .37, 0, unit.yaw - .7, 0));
-    G.hbars.push({ x: unit.x, y: unit.y + 2.34, z: unit.z, f: unit.hp / unit.maxHp, man: true, name: HERO_INFO[unit.id].name, hero: true });
-    if (unit.id === 'li' && unit.active > 0) FX.add.push(unit.x, unit.y + .08, unit.z, 4.7, 4.7, 0, 0, .7, 1.7, 2.1, .75, 4, 0, .52, 1);
-  }
-  const marked = HERO.mark;
-  if (marked && G.t < marked.end && !marked.monster.dead && !marked.monster.dying) {
-    const m = marked.monster;
-    FX.add.push(m.x, m.y + .12, m.z, 3.5, 3.5, 0, 0, 3.1, 1.8, .42, .9, 4, 0, .53, 1);
+    heroKit(unit.id).put(xf(_M[24], null, unit.x - .75, unit.y + shift, unit.z + .37, 0, unit.yaw - .7, 0), 0, unit.appearance?.tint);
+    G.hbars.push({ x: unit.x, y: unit.y + 2.34, z: unit.z, f: unit.hp / unit.maxHp, man: true, name: HERO_INFO[unit.id].name, hero: true, custom: unit.id === 'custom' });
+    if (unit.id === 'custom' && unit.active > 0) drawCustomCast(unit);
   }
   const zhang = HERO.units.zhang;
   if (zhang?.active > 0) drawZhangAmbush(zhang);
@@ -267,12 +282,23 @@ function drawHeroes() {
 let zhangBoat;
 function drawZhangAmbush(zhang) {
   const B = G.B, { site, fleetAge } = zhang;
-  const wave = .6 + .25 * Math.sin(fleetAge * 5);
-  FX.add.push(site.x, site.y + .1, site.z, 8.5, 8.5, 0, 0, .45, 1.85, 1.75, wave, 4, 0, .51, 1);
-  if (!(B.ford || B.bio.standard) || !B.cross || !B.SP.length) {
-    if (Math.floor(fleetAge * 7) !== Math.floor((fleetAge - .016) * 7)) fxDust(site.x, site.y + .18, site.z, 2, .56);
-    return;
+  if (!zhang.ambushEdge) {
+    zhang.ambushEdge = Array.from({ length: 48 }, (_, i) => {
+      const angle = i * TAU / 48;
+      const x = site.x + Math.cos(angle) * ZHANG_AMBUSH_RADIUS;
+      const z = site.z + Math.sin(angle) * ZHANG_AMBUSH_RADIUS;
+      const water = (B.ford || B.bio.standard) && B.dStrAt(x, z) < 1.45 ? B.wlc : -Infinity;
+      return [x, Math.max(B.heightAt(x, z), water) + .13, z];
+    });
   }
+  const edge = zhang.ambushEdge;
+  for (let i = 0; i < edge.length; i += 3) {
+    const a = edge[i], b = edge[i + 1], c = edge[i + 2];
+    const opacity = .61 + .24 * Math.sin(fleetAge * 4 - i * TAU / edge.length);
+    FX.segs.push(...a, .07, ...b, .07, .48, 2.45, 2.1, opacity);
+    FX.segs.push(...b, .07, ...c, .07, .48, 2.45, 2.1, opacity);
+  }
+  if (!(B.ford || B.bio.standard) || !B.cross || !B.SP.length) return;
   if (!zhangBoat) zhangBoat = new PartBatch(S => {
     S.box(.68, .24, 1.38, 0, .12, 0, C(0x533425), { l: L_WOOD });
     for (const sign of [-1, 1]) {

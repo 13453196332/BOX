@@ -69,9 +69,30 @@ function buildWave(k, level) {
   }
   return q;
 }
+const DUAL_WAVE_WAIT = 9;
+function prepareDualWave() {
+  if (!G.B.reinforcement.path.independent) return null;
+  const queue = buildWave(G.k + 1, G.level);
+  const lanes = [{ counts: new Map(), total: 0, weight: 0 }, { counts: new Map(), total: 0, weight: 0 }];
+  for (const { entry, type } of queue) {
+    const lane = lanes[entry ?? 0];
+    lane.counts.set(type, (lane.counts.get(type) ?? 0) + 1);
+    lane.total++;
+    lane.weight += boardRoster()[type]?.[0] ?? 45;
+  }
+  const main = lanes[0].weight === lanes[1].weight ? -1 : Number(lanes[1].weight > lanes[0].weight);
+  const lines = lanes.map(({ counts, total }, index) => {
+    const label = (index === 0 ? '东线' : '西线') + (main === index ? ' 主攻' : '');
+    const types = [...counts].sort(([a], [b]) => (boardRoster()[b]?.[0] ?? 45) - (boardRoster()[a]?.[0] ?? 45));
+    const summary = types.slice(0, 2).map(([type]) => monsterVisualName(type)).join('、');
+    return `${label} · ${total ? `${summary}${types.length > 2 ? '等' : ''} ${total}人` : '无敌军'}`;
+  });
+  return { queue, lines, main };
+}
+
 function startWave() {
   rallyHeroes();
-  G.k = G.k % 5 + 1; G.queue = buildWave(G.k, G.level); if (waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} } G.waveT = 0; G.spawning = true; G.bossWave = G.k === 5; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
+  G.k = G.k % 5 + 1; G.queue = G.dualWave?.queue ?? buildWave(G.k, G.level); G.dualWave = null; if (waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} } G.waveT = 0; G.spawning = true; G.bossWave = G.k === 5; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
   sfx(G.bossWave ? 'hornBoss' : 'horn', G.B.cave.x, G.B.cave.z, 1.1);
   const entry = G.B.reinforcement;
   const opening = !entry.warned && G.queue.some(e => e.entry === 1);
@@ -89,6 +110,7 @@ function endWave() {
   if (G.lives <= 6) G.press *= .9;
   G.press = clamp(G.press, .6, 2.2);
   G.gold += 24 + 9 * G.k + 10 * G.level;
+  payCampSupply(G.B);
 }
 function updateWaves(dt) {
   if (G.phase !== 'play') return;
@@ -106,7 +128,13 @@ function updateWaves(dt) {
       if (G.bossWave && G.bossAlive) {
         G.trickle -= dt;
         if (bossType() !== 'loushi' && !SONG_MON[bossType()]?.officer && G.trickle <= 0 && G.trickleN < 9) { G.trickleN++; G.trickle = rr(3.2, 4.6); const roster = boardRoster(), tm = waveMenu(5, G.level).filter(e => roster[e[0]][0] < 13), ty = tm[Math.floor(rnd() * tm.length)][0], n = Math.max(1, Math.min(5, Math.round(8 / roster[ty][0]))), hpMul = (1 + .5) * (1 + .22 * G.level); for (let i = 0; i < n; i++) G.queue.push({ t: G.waveT + i * .4, type: ty, hpMul, entry: G.level > 0 ? (i + G.trickleN) % 2 : 0 }); }
-      } else { G.spawning = false; endWave(); G.nextIn = G.bossWave ? -1 : 6.5; G.clearT = 0; }
+      } else {
+        G.spawning = false;
+        endWave();
+        G.dualWave = G.bossWave ? null : prepareDualWave();
+        G.nextIn = G.bossWave ? -1 : G.dualWave ? DUAL_WAVE_WAIT : 6.5;
+        G.clearT = 0;
+      }
     }
   } else if (G.bossWave) {
     G.clearT += dt;
@@ -242,6 +270,8 @@ function beginBattle(first) {
   G.lives = G.maxLives; G.gold = 300 + 80 * G.level; G.bountyMul = 1 + .18 * G.level; G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.queue = []; AI.think = .15; AI.wait = 0;
   const n = 4 + Math.min(3, G.level);
   for (let i = 0; i < n; i++) spawnMonster(i === n - 1 && G.level > 0 ? 'knight' : 'skel', { s: B.cave.s + 2.2 + i * 1.15, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
+  G.dualWave = prepareDualWave();
+  if (G.dualWave) G.nextIn = DUAL_WAVE_WAIT;
   G.phase = 'play'; G.phaseT = 0;
   initHeadquartersDefense(B);
 }

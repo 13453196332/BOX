@@ -16,7 +16,7 @@
       font-weight: 800;
       margin-bottom: 28px;
       min-height: 3rem;
-      transition: all var(--transition-base);
+      overflow-wrap: anywhere;
     }
 
     .fortune-actions {
@@ -29,29 +29,135 @@
 
     .food-container {
       position: relative;
-      width: 100%;
-      height: 320px;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      height: clamp(190px, 38vw, 300px);
       overflow: hidden;
-      border-radius: var(--radius-md);
-      background: var(--bg-glass);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid var(--border-glass);
+      border-radius: 4px;
+      background: radial-gradient(circle, var(--border-glass) 1px, transparent 1.25px)
+        center / 16px 16px, var(--bg-main);
+      perspective: 600px;
     }
 
-    .food-fly {
-      position: fixed;
-      font-size: 1.3rem;
-      font-weight: 700;
-      color: var(--primary);
-      animation: foodFly 1.8s ease-in-out forwards;
-      white-space: nowrap;
-      z-index: 50;
+    .food-container::before {
+      content: '';
+      position: absolute;
+      inset: 9px;
+      border: 1px dashed var(--border-glass);
       pointer-events: none;
     }
 
-    @keyframes foodFly {
-      0%   { opacity: 0; transform: translateY(40px) scale(0.6) rotate(0deg); }
-      40%  { opacity: 1; transform: translateY(0) scale(1) rotate(8deg); }
-      100% { opacity: 0; transform: translateY(-60px) scale(1.1) rotate(-8deg); }
+    .paper-pocket {
+      position: absolute;
+      z-index: 1;
+      bottom: 12%;
+      left: 50%;
+      width: min(58%, 250px);
+      height: 22%;
+      transform: translateX(-50%);
+      filter: drop-shadow(0 5px 4px #2b1a1238);
+    }
+
+    .paper-pocket::before,
+    .paper-pocket::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    .paper-pocket::before {
+      background: #79543a;
+      clip-path: polygon(0 0, 100% 0, 94% 100%, 6% 100%);
+    }
+
+    .paper-pocket::after {
+      background: linear-gradient(155deg, #ead0a4, #c29360);
+      clip-path: polygon(0 0, 50% 28%, 100% 0, 94% 100%, 6% 100%);
+    }
+
+    .paper-ticket {
+      --ticket-paper: #f5dfb7;
+      position: absolute;
+      z-index: 2;
+      bottom: var(--ticket-bottom, 44%);
+      left: var(--ticket-x, 50%);
+      display: grid;
+      place-items: center;
+      width: clamp(68px, 26%, 140px);
+      min-height: clamp(38px, 9vw, 53px);
+      padding: 8px 12px;
+      color: #40291c;
+      font-size: clamp(.76rem, 2.5vw, 1rem);
+      font-weight: 700;
+      transform-origin: center bottom;
+      transform: translateX(-50%) rotate(var(--ticket-tilt, 0deg));
+      filter: drop-shadow(1px 2px 0 #8b6446) drop-shadow(2px 5px 5px #2b1a1252);
+      isolation: isolate;
+    }
+
+    .paper-ticket::before,
+    .paper-ticket::after {
+      content: '';
+      position: absolute;
+      z-index: -1;
+    }
+
+    .paper-ticket::before {
+      inset: 0;
+      border: 1px solid #b58a63;
+      background: repeating-linear-gradient(0deg, #83593644 0 2px, transparent 2px 4px)
+        6px center / 1px calc(100% - 10px) no-repeat, var(--ticket-paper);
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    }
+
+    .paper-ticket::after {
+      top: 0;
+      right: 0;
+      width: 10px;
+      height: 10px;
+      background: #b78d68;
+      clip-path: polygon(0 0, 100% 100%, 0 100%);
+    }
+
+    .paper-ticket span {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+    }
+
+    .paper-ticket[data-lane="0"] { --ticket-paper: #e5c6ac; }
+    .paper-ticket[data-lane="2"] { --ticket-paper: #e2dfbd; }
+    .paper-ticket.is-drawing { animation: paper-rise .95s ease-in-out both; }
+
+    .paper-ticket.is-picked {
+      --ticket-paper: #f7d999;
+      width: min(55%, 240px);
+      padding-block: 14px;
+      font-size: clamp(1rem, 4vw, 1.5rem);
+      animation: paper-reveal .46s cubic-bezier(.2, .7, .35, 1) both;
+    }
+
+    @keyframes paper-rise {
+      0%   { opacity: 0; transform: translate(-50%, 70%) rotateX(82deg); }
+      32%  { opacity: 1; transform: translate(-50%, 5%) rotateX(-12deg) rotate(var(--ticket-tilt)); }
+      70%  { opacity: 1; transform: translate(-50%, -12%) rotateX(0) rotate(var(--ticket-tilt)); }
+      100% { opacity: 0; transform: translate(-50%, -50%) rotateX(-42deg) rotate(var(--ticket-tilt)); }
+    }
+
+    @keyframes paper-reveal {
+      0%   { opacity: 0; transform: translate(-50%, 35%) rotateX(78deg); }
+      75%  { opacity: 1; transform: translate(-50%, 0) rotateX(-9deg); }
+      100% { transform: translate(-50%, 0) rotateX(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .paper-ticket.is-drawing,
+      .paper-ticket.is-picked { animation: none; }
     }
 
     /* 菜单弹窗 */
@@ -147,13 +253,15 @@
         <p>选择困难症救星 — 让命运决定你的下一餐</p>
       </div>
 
-      <div class="glass-card fortune-card fade-in-up delay-100">
-        <div class="food-title" id="result">今天吃啥呀？</div>
+      <div class="glass-card paper-tool fortune-card fade-in-up delay-100">
+        <div class="food-title" id="result" role="status">今天吃啥呀？</div>
         <div class="fortune-actions">
           <button id="startButton" class="btn btn-primary"><i class="fas fa-dice"></i> <span>开始</span></button>
           <button id="menuButton" class="btn btn-ghost"><i class="fas fa-list"></i> 菜单</button>
         </div>
-        <div class="food-container" id="foodContainer"></div>
+        <div class="food-container" id="foodContainer" aria-hidden="true">
+          <div class="paper-pocket"></div>
+        </div>
       </div>
     </div>
   </main>
@@ -229,18 +337,44 @@
     const addFoodBtn = document.getElementById('addFoodButton');
     const closeMenuBtn = document.getElementById('closeMenuBtn');
 
-    let intervalId = null;
-    let scrollIntervalId = null;
+    const ticketLanes = [
+      { x: '19%', bottom: '37%', tilt: '-10deg' },
+      { x: '50%', bottom: '50%', tilt: '4deg' },
+      { x: '81%', bottom: '36%', tilt: '10deg' }
+    ];
+    let drawTimer = null;
+    let nextLane = 0;
 
-    function createFoodItem(food) {
-      const el = document.createElement('div');
-      el.textContent = food;
-      el.className = 'food-fly';
-      el.style.left = (Math.random() * 70 + 15) + '%';
-      el.style.top = (Math.random() * 70 + 15) + '%';
-      el.style.color = `hsl(${Math.random() * 60 + 180}, 80%, 60%)`;
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 1800);
+    function pickFood() {
+      return foodOptions[Math.floor(Math.random() * foodOptions.length)];
+    }
+
+    function makeTicket(food, state) {
+      const ticket = document.createElement('div');
+      ticket.className = `paper-ticket ${state}`;
+      const label = document.createElement('span');
+      label.textContent = food;
+      ticket.appendChild(label);
+      return ticket;
+    }
+
+    function showDrawingTicket() {
+      const lane = nextLane;
+      nextLane = (nextLane + 1) % ticketLanes.length;
+      foodContainer.querySelector(`[data-lane="${lane}"]`)?.remove();
+
+      const ticket = makeTicket(pickFood(), 'is-drawing');
+      const { x, bottom, tilt } = ticketLanes[lane];
+      ticket.dataset.lane = lane;
+      ticket.style.setProperty('--ticket-x', x);
+      ticket.style.setProperty('--ticket-bottom', bottom);
+      ticket.style.setProperty('--ticket-tilt', tilt);
+      ticket.addEventListener('animationend', () => ticket.remove(), { once: true });
+      foodContainer.appendChild(ticket);
+    }
+
+    function clearTickets() {
+      foodContainer.querySelectorAll('.paper-ticket').forEach(ticket => ticket.remove());
     }
 
     function updateMenuList() {
@@ -248,53 +382,46 @@
       foodOptions.forEach((food, i) => {
         const div = document.createElement('div');
         div.className = 'menu-item';
-        div.innerHTML = `<span>${food}</span><button class="del-food" data-index="${i}">删除</button>`;
-        div.querySelector('.del-food').addEventListener('click', () => {
+        const label = document.createElement('span');
+        label.textContent = food;
+        const removeButton = document.createElement('button');
+        removeButton.className = 'del-food';
+        removeButton.textContent = '删除';
+        removeButton.addEventListener('click', () => {
           foodOptions.splice(i, 1);
           saveFoodOptions();
           updateMenuList();
         });
+        div.append(label, removeButton);
         menuList.appendChild(div);
       });
     }
 
-    function startScrolling() {
-      let idx = 0;
-      scrollIntervalId = setInterval(() => {
-        resultEl.textContent = `今天吃：${foodOptions[idx]}`;
-        idx = (idx + 1) % foodOptions.length;
-      }, 100);
-    }
-
-    function stopScrolling() {
-      clearInterval(scrollIntervalId);
-      scrollIntervalId = null;
-      resultEl.textContent = `今天吃：${foodOptions[Math.floor(Math.random() * foodOptions.length)]}`;
-    }
-
     startBtn.addEventListener('click', () => {
-      if (!intervalId) {
-        startBtn.querySelector('span').textContent = '停止';
-        menuBtn.classList.add('disabled');
-        menuBtn.disabled = true;
-        menuBtn.style.opacity = '0.4';
-        menuBtn.style.pointerEvents = 'none';
-
-        intervalId = setInterval(() => {
-          for (let i = 0; i < 5; i++) createFoodItem(foodOptions[Math.floor(Math.random() * foodOptions.length)]);
-        }, 300);
-        startScrolling();
-      } else {
-        startBtn.querySelector('span').textContent = '开始';
-        menuBtn.classList.remove('disabled');
-        menuBtn.disabled = false;
-        menuBtn.style.opacity = '';
-        menuBtn.style.pointerEvents = '';
-
-        clearInterval(intervalId);
-        intervalId = null;
-        stopScrolling();
+      if (drawTimer === null && foodOptions.length === 0) {
+        resultEl.textContent = '请先在菜单里添加菜品';
+        return;
       }
+
+      clearTickets();
+      const drawing = drawTimer === null;
+      startBtn.querySelector('span').textContent = drawing ? '停止' : '开始';
+      menuBtn.disabled = drawing;
+      menuBtn.style.opacity = drawing ? '0.4' : '';
+
+      if (drawing) {
+        resultEl.textContent = '正在抽签…';
+        nextLane = 0;
+        showDrawingTicket();
+        drawTimer = setInterval(showDrawingTicket, 320);
+        return;
+      }
+
+      clearInterval(drawTimer);
+      drawTimer = null;
+      const food = pickFood();
+      resultEl.textContent = `今天吃：${food}`;
+      foodContainer.appendChild(makeTicket(food, 'is-picked'));
     });
 
     menuBtn.addEventListener('click', () => {

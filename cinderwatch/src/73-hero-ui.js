@@ -34,7 +34,7 @@ function pickHeadquarters(x, y, touch) {
 }
 
 const heroButtons = {};
-const heroKeys = { '5': 'yue', '6': 'li', '7': 'zhang' };
+const heroKeys = { '5': 'yue', '6': 'li', '7': 'zhang', '0': 'custom' };
 
 function heroPixelLabel(className) {
   const canvas = document.createElement('canvas');
@@ -55,7 +55,7 @@ function drawHeroLabel(canvas, label, color) {
 }
 
 for (const [key, id] of Object.entries(heroKeys)) {
-  const info = HERO_INFO[id];
+  const info = HERO_INFO[id] || CUSTOM_HERO_DEFAULT;
   const button = document.createElement('button');
   button.type = 'button';
   button.dataset.hero = id;
@@ -63,8 +63,14 @@ for (const [key, id] of Object.entries(heroKeys)) {
   button.style.setProperty('--hero-color', HERO_PORTRAIT_COLORS[id].crest);
   const labels = document.createElement('span');
   labels.className = 'hero-card-labels';
-  const name = heroPixelLabel('hero-name');
-  const skill = heroPixelLabel('hero-skill');
+  const makeLabel = className => {
+    if (id !== 'custom') return heroPixelLabel(className);
+    const span = document.createElement('span');
+    span.className = 'hero-custom-text';
+    return span;
+  };
+  const name = makeLabel('hero-name');
+  const skill = makeLabel('hero-skill');
   const state = heroPixelLabel('hero-state');
   labels.append(name, skill, state);
   button.append(makeHeroPortrait(id), labels);
@@ -72,12 +78,12 @@ for (const [key, id] of Object.entries(heroKeys)) {
   heroPanel.append(button);
   heroButtons[id] = { button, name, skill, state };
 }
-const heroPostKeys = { '8': 'li', '9': 'yue', j: 'zhang' };
-const heroPostLabels = { li: '彦仙调防', yue: '岳飞调防', zhang: '张荣调防' };
+const heroPostKeys = { '8': 'li', '9': 'yue', j: 'zhang', k: 'custom' };
+const heroPostLabels = { li: '彦仙调防', yue: '岳飞调防', zhang: '张荣调防', custom: '调防' };
 const heroPostButtons = {};
 for (const [key, id] of Object.entries(heroPostKeys)) {
   const button = document.createElement('button');
-  const name = HERO_INFO[id].name;
+  const name = HERO_INFO[id]?.name || '自创武将';
   button.type = 'button';
   button.className = 'hero-move';
   button.hidden = true;
@@ -143,7 +149,7 @@ function updateHeroPanel() {
     const unit = HERO.units[id];
     const info = HERO_INFO[id];
     const recruited = HERO.recruited.has(id);
-    button.hidden = !recruited && !vacancy;
+    button.hidden = !unit || (!recruited && !vacancy);
     if (button.hidden) continue;
     const aiming = HERO.aim === id;
     button.disabled = recruited ? !heroAvailable(unit) : G.paused;
@@ -155,8 +161,21 @@ function updateHeroPanel() {
     else if (unit.destination) { label = '调防中'; color = '#ffe0a8'; }
     else if (unit.active > 0) { label = `${Math.ceil(unit.active)}秒生效`; color = '#eec379'; }
     else if (unit.cd > 0) { label = `${Math.ceil(unit.cd)}秒冷却`; color = '#baa894'; }
-    drawHeroLabel(name, info.name, '#ffdfaa');
-    drawHeroLabel(skill, info.skill, '#d7c9b1');
+    if (id === 'custom') {
+      const { outfit, color } = unit.appearance;
+      const portrait = button.querySelector('.hero-portrait');
+      const appearanceKey = `${outfit}/${color}`;
+      if (portrait.dataset.appearance !== appearanceKey) {
+        makeHeroPortrait(id, unit.appearance, portrait);
+        portrait.dataset.appearance = appearanceKey;
+        button.style.setProperty('--hero-color', color);
+      }
+      if (name.textContent !== info.name) name.textContent = info.name;
+      if (skill.textContent !== info.skill) skill.textContent = info.skill;
+    } else {
+      drawHeroLabel(name, info.name, '#ffdfaa');
+      drawHeroLabel(skill, info.skill, '#d7c9b1');
+    }
     drawHeroLabel(state, label, color);
     const accessibleLabel = `${info.name} · ${info.skill} · ${label}`;
     if (button.getAttribute('aria-label') !== accessibleLabel) button.setAttribute('aria-label', accessibleLabel);
@@ -186,3 +205,64 @@ function heroTap(x, y, touch) {
   if (!markHeroTarget(target)) heroNote('请点选可见的敌军');
   return true;
 }
+
+const customHeroDialog = document.getElementById('custom-hero-editor');
+const customHeroForm = document.getElementById('custom-hero-form');
+const customHeroFields = customHeroForm.elements;
+const customHeroPreview = document.getElementById('custom-hero-preview');
+const customHeroPortrait = document.getElementById('custom-hero-portrait');
+const customHeroHelp = document.getElementById('custom-hero-help');
+const customHeroError = document.getElementById('custom-hero-error');
+
+function updateCustomHeroPreview(resetPower = false) {
+  const { effect, power, radius, cooldown, outfit, color } = customHeroFields;
+  const appearanceKey = `${outfit.value}/${color.value}`;
+  if (customHeroPortrait.dataset.appearance !== appearanceKey) {
+    makeHeroPortrait('custom', { outfit: outfit.value, color: color.value }, customHeroPortrait);
+    customHeroPortrait.dataset.appearance = appearanceKey;
+  }
+  const limits = CUSTOM_EFFECTS[effect.value];
+  power.min = limits.min;
+  power.max = limits.max;
+  if (resetPower) power.value = limits.initial;
+  customHeroPreview.textContent = `半径 ${radius.value || '—'} · ${power.value || '—'}${limits.unit} · 冷却 ${cooldown.value || '—'} 秒`;
+}
+
+function openCustomHeroEditor() {
+  if (customHeroDialog.open) return;
+  clearHeroSelection();
+  UI.closeMenu();
+  const profile = customHeroProfile || CUSTOM_HERO_DEFAULT;
+  customHeroFields.heroName.value = profile.name;
+  for (const key of ['skill', 'role', 'effect', 'power', 'radius', 'cooldown', 'outfit', 'color']) customHeroFields[key].value = profile[key];
+  const deployed = HERO.recruited.has('custom');
+  customHeroHelp.textContent = deployed ? '外观立即生效，姓名、兵种和技能从下一局生效。' : '占用一个招募名额。技能以武将当前位置为中心。';
+  customHeroError.hidden = true;
+  updateCustomHeroPreview();
+  customHeroDialog.showModal();
+  customHeroForm.querySelector('.editor-body').scrollTop = 0;
+}
+
+customHeroForm.addEventListener('input', event => updateCustomHeroPreview(event.target.name === 'effect'));
+document.getElementById('custom-hero-cancel').addEventListener('click', () => customHeroDialog.close());
+customHeroForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const f = customHeroFields;
+  const profile = normalizeCustomHero({ name: f.heroName.value, skill: f.skill.value, role: f.role.value, effect: f.effect.value,
+    power: f.power.valueAsNumber, radius: f.radius.valueAsNumber, cooldown: f.cooldown.valueAsNumber,
+    outfit: f.outfit.value, color: f.color.value });
+  if (!profile) {
+    customHeroError.textContent = '请输入武将姓名和技能名称。';
+    customHeroError.hidden = false;
+    return;
+  }
+  let saved = true;
+  try { localStorage.setItem(CUSTOM_HERO_KEY, JSON.stringify(profile)); } catch { saved = false; }
+  customHeroProfile = profile;
+  const deployed = HERO.recruited.has('custom');
+  if (deployed) applyCustomAppearance(HERO.units.custom, profile);
+  else if (G.B) installCustomHero(G.B, profile);
+  customHeroDialog.close();
+  heroNote(saved ? (deployed ? '武将已保存 · 外观已更新' : '武将已保存 · 可在本局招募') : '浏览器存储不可用 · 本次打开期间可用');
+  updateHeroPanel();
+});

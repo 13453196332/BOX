@@ -347,9 +347,9 @@ class Tower {
 }
 const _ap2 = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 
-function shootArrow(x, y, z, m, dmg, tower) {
+function shootArrow(x, y, z, m, dmg, tower, heroId) {
   const dist = Math.hypot(m.x - x, m.z - z), T = clamp(dist / 14, .22, .62), q = aimPoint(m, T, _ap2);
-  G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, x, y, z, dx: 0, dy: 0, dz: 1, arc: .25 + dist * .07, alive: true, lI: 22, lCol: 0xff9040, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0 });
+  G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, heroId, x, y, z, dx: 0, dy: 0, dz: 1, arc: .25 + dist * .07, alive: true, lI: 22, lCol: 0xff9040, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0 });
   if (tower?.headquarters) fxTimed(5, x, y, z, 1.05, 1.05, 4.3, 3.1, 1.35, .95, .24);
 }
 
@@ -360,7 +360,8 @@ function headquartersTracer(p, u, stone) {
     const qx = lerp(p.x0, p.tx, v), qz = lerp(p.z0, p.tz, v);
     const qy = lerp(p.y0, p.ty, v) + p.arc * 4 * v * (1 - v);
     const fade = 1 - (i - 1) * .2;
-    FX.segs.push(x, y, z, (stone ? .22 : .14) * fade, qx, qy, qz, 0, 4.3, stone ? 2.2 : 3.1, .9, .92 * fade);
+    const landingFade = stone ? 1 - smooth(.75, 1, u) : 1;
+    FX.segs.push(x, y, z, (stone ? .22 : .14) * fade, qx, qy, qz, 0, 4.3, stone ? 2.2 : 3.1, .9, .92 * fade * landingFade);
     x = qx; y = qy; z = qz;
   }
 }
@@ -385,7 +386,7 @@ function updateProjectiles(dt) {
       if (m && !m.dead && m.hp > 0 && dist2(a.tx, a.tz, m.x, m.z) < 1.0) {
         fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, .4, { size: .055, grav: 6 }); fxTimed(2, a.x, a.y, a.z, .9, .9, 1.6, .8, .25, .8, .12);
         if (a.tower?.headquarters) fxTimed(5, a.x, a.y, a.z, 1.22, 1.22, 4.8, 3.1, 1.25, .9, .24);
-        sfx('arrowHit', a.x, a.z, .55, rnd()); hitMonster(m, a.dmg, 'arrow', a.dx, a.dz, a.tower);
+        sfx('arrowHit', a.x, a.z, .55, rnd()); hitMonster(m, a.dmg, 'arrow', a.dx, a.dz, a.tower, true, a.heroId);
       } else if (!m || !m.fly) {
         const gy = B.heightAt(a.x, a.z);
         G.stuck.push({ x: a.x, y: gy + .12, z: a.z, dx: a.dx, dy: Math.min(-.5, a.dy), dz: a.dz, life: 3.2 });
@@ -403,8 +404,14 @@ function updateProjectiles(dt) {
   for (let i = Sh.length - 1; i >= 0; i--) {
     const s = Sh[i]; s.t += dt; const u = Math.min(1, s.t / s.T);
     s.x = lerp(s.x0, s.tx, u); s.z = lerp(s.z0, s.tz, u); s.y = lerp(s.y0, s.ty, u) + s.arc * 4 * u * (1 - u);
-    const scale = s.stone ? (s.tower?.headquarters ? 2.25 : 1.6) : 1;
-    if (s.stone && s.tower?.headquarters) headquartersTracer(s, u, true);
+    if (s.stone && u >= 1) {
+      swapRemove(Sh, i);
+      explodeAt(s.tx, s.ty, s.tz, s.dmg, s.splash, s.tower, s.stone);
+      continue;
+    }
+    const headquartersStone = s.stone && s.tower?.headquarters;
+    const scale = s.stone ? (headquartersStone ? 2.25 : 1.6) : 1;
+    if (headquartersStone) headquartersTracer(s, u, true);
     _tm.compose(_tv.set(s.x, s.y, s.z), _tq.setFromAxisAngle(_tz, s.t * 9), _ts.set(scale, scale, scale));
     if (s.stone) KIT.rubble.put(_tm, 0, null);
     else {
@@ -417,19 +424,16 @@ function updateProjectiles(dt) {
 }
 function explodeAt(x, y, z, dmg, splash, tower, stone) {
   const sc = splash / 1.7;
-  if (stone) {
-    const objective = tower?.headquarters;
-    fxDust(x, y, z, objective ? 18 : 9, (objective ? 1.4 : .88) * sc, { speed: 2.4, life: objective ? 1 : .8, a: .55 });
-    if (objective) fxTimed(4, x, y + .06, z, splash * 2.4, splash * 2.4, 3.4, 2.2, 1.0, .95, .48, { ground: true });
+  if (!stone) {
+    fxExplosion(x, y, z, sc);
+    FX.decals.add(G.B.heightAt, x, z, splash * 1.2, .016, .013, .011, .85, 45);
   }
-  else fxExplosion(x, y, z, sc);
-  FX.decals.add(G.B.heightAt, x, z, splash * 1.2, .016, .013, .011, .85, 45);
   sfx('explode', x, z, 1, clamp(sc - .6, 0, 1));
   for (const m of G.mons) {
     if (m.dead || m.hp <= 0 || m.fly || !m.vis) continue;
     const d = Math.hypot(m.x - x, m.z - z); if (d > splash + m.rad) continue;
     const k = lerp(1, .45, sat(d / splash)), l = d || 1;
-    hitMonster(m, dmg * k, 'blast', (m.x - x) / l, (m.z - z) / l, tower);
+    hitMonster(m, dmg * k, 'blast', (m.x - x) / l, (m.z - z) / l, tower, !stone);
   }
-  for (let i = 0; i < 5; i++) { _tm.compose(_tv.set(x + rr(-.3, .3), y + .2, z + rr(-.3, .3)), _tq.set(rr(-1, 1), rr(-1, 1), rr(-1, 1), 1).normalize(), _ts.set(.6, .6, .6)); addDebris(KIT.rubble, _tm, [.5, .45, .4], rr(-3, 3), rr(3, 6), rr(-3, 3), rr(4, 10), rr(1.6, 2.6)); }
+  if (!stone) for (let i = 0; i < 5; i++) { _tm.compose(_tv.set(x + rr(-.3, .3), y + .2, z + rr(-.3, .3)), _tq.set(rr(-1, 1), rr(-1, 1), rr(-1, 1), 1).normalize(), _ts.set(.6, .6, .6)); addDebris(KIT.rubble, _tm, [.5, .45, .4], rr(-3, 3), rr(3, 6), rr(-3, 3), rr(4, 10), rr(1.6, 2.6)); }
 }

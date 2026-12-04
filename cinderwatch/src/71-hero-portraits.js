@@ -1,18 +1,21 @@
 
 const HERO_PORTRAIT_COLORS = {
+  custom: { bg: '#312536', crest: '#bb91da', plate: '#514066', light: '#83659d', trim: '#e2bb88' },
   yue: { bg: '#381f23', crest: '#c45140', plate: '#77332e', light: '#ae5140', trim: '#e5b670' },
   li: { bg: '#202c39', crest: '#5186a2', plate: '#35485b', light: '#5d8293', trim: '#b2c0b7' },
   zhang: { bg: '#1d3530', crest: '#72976f', plate: '#31594e', light: '#518573', trim: '#c5a66b' },
 };
 
-function makeHeroPortrait(id) {
-  const canvas = document.createElement('canvas');
+function makeHeroPortrait(id, appearance, canvas = document.createElement('canvas')) {
   canvas.className = 'hero-portrait';
   canvas.setAttribute('aria-hidden', 'true');
   canvas.width = 24;
   canvas.height = 24;
   const ctx = canvas.getContext('2d');
-  const palette = HERO_PORTRAIT_COLORS[id];
+  const palette = appearance ? { ...HERO_PORTRAIT_COLORS.custom,
+    crest: appearance.color, plate: `color-mix(in srgb, ${appearance.color} 55%, #20202a)`,
+    light: `color-mix(in srgb, ${appearance.color} 75%, #ded0c6)` } : HERO_PORTRAIT_COLORS[id];
+  if (appearance) id = CUSTOM_OUTFITS[appearance.outfit];
   const ink = '#14151a';
   const block = (color, x, y, w, h) => {
     ctx.fillStyle = color;

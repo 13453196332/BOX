@@ -30,13 +30,15 @@
     // 更新按钮图标
     const btn = document.getElementById('themeToggle');
     if (btn) {
-      btn.innerHTML = theme === THEME_LIGHT
-        ? '<i class="fas fa-moon"></i>'
-        : '<i class="fas fa-sun"></i>';
-      btn.setAttribute('aria-label', theme === THEME_LIGHT ? '切换到深色模式' : '切换到亮色模式');
+      updateToggleButton(btn, theme === THEME_LIGHT);
     }
     // 持久化
     try { localStorage.setItem(STORAGE_KEY, theme); } catch (e) {}
+  }
+
+  function updateToggleButton(button, isLight) {
+    button.textContent = isLight ? '☾' : '☀︎';
+    button.setAttribute('aria-label', isLight ? '切换到深色模式' : '切换到亮色模式');
   }
 
   // ----- 切换 -----
@@ -77,8 +79,7 @@
 
     // 初始图标与当前主题匹配
     const isLight = document.documentElement.getAttribute('data-theme') === THEME_LIGHT;
-    btn.innerHTML = isLight ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
-    btn.setAttribute('aria-label', isLight ? '切换到深色模式' : '切换到亮色模式');
+    updateToggleButton(btn, isLight);
 
     document.body.appendChild(btn);
   }

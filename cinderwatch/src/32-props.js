@@ -96,6 +96,7 @@ function scatterProps(B) {
     if (B.dRoadAt(x, z) < ROAD_HALF + roadMin + r) return false;
     if (B.dStrAt(x, z) < riverHalf + r) return false;
     for (const p of B.pads) if (dist2(x, z, p.x, p.z) < (2.15 + r) * (2.15 + r)) return false;
+    if (B.campSites.some(p => dist2(x, z, p.x, p.z) < (2.45 + r) ** 2)) return false;
     if (Math.abs(x - B.kx) < 5.7 + r && z < B.lay.gate.z + .2 + r) return false;
     if (!jinPropClear(B, x, z, r)) return false;
     for (const q of B.ponds) if (dist2(x, z, q.x, q.z) < (q.r * 1.25 + .9 + r) * (q.r * 1.25 + .9 + r)) return false;

@@ -5,110 +5,238 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>纸盒人 — 数字工作台</title>
   <meta name="description" content="纸盒人的个人网站 — 编码、工具与生活">
-  <link rel="icon" href="./博客.png" type="image/png">
+  <link rel="icon" href="./box-mark.png" type="image/png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="shared.css">
   <style>
-    /* ===== 首页专属样式 ===== */
-
-    /* 首屏 Hero */
-    .hero {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 120px 24px 80px;
-      position: relative;
+    .box-home .tool-card .card-icon {
+      color: var(--primary);
+      background: var(--bg-glass-strong);
     }
 
-    .hero-content {
-      max-width: 720px;
+    .box-home .tool-card:hover .card-icon {
+      color: var(--button-text);
+      background: var(--gradient-primary);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .hero-heading {
+      display: flex;
+      align-items: center;
+      gap: clamp(12px, 2vw, 22px);
+      margin-bottom: 12px;
+    }
+
+    .hero-heading img {
+      width: clamp(64px, 12vw, 116px);
+      height: auto;
+      flex: none;
+    }
+
+    .hero-line {
+      margin-bottom: 10px;
+      font-size: clamp(1.25rem, 3vw, 1.65rem);
+      line-height: 1.45;
+      font-weight: 750;
+      text-wrap: balance;
+    }
+
+    /* 首屏与代表作品 */
+    .hero, .works-section {
+      max-width: 1168px;
+      margin-inline: auto;
+      padding-inline: clamp(20px, 5vw, 40px);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+      align-items: center;
+      gap: clamp(32px, 6vw, 90px);
+      padding-block: clamp(104px, 13vh, 168px) clamp(52px, 9vh, 100px);
     }
 
     .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 18px;
-      border-radius: 9999px;
-      font-size: 0.8rem;
-      font-weight: 500;
-      background: rgba(0, 212, 255, 0.08);
-      border: 1px solid rgba(0, 212, 255, 0.25);
+      margin-bottom: 14px;
       color: var(--primary);
-      margin-bottom: 24px;
-      letter-spacing: 0.5px;
+      font-size: .9rem;
+      font-weight: 650;
     }
 
     .hero-title {
-      font-size: clamp(2.8rem, 8vw, 5rem);
+      min-width: 0;
+      color: var(--text-primary);
+      font-size: clamp(3rem, 7vw, 5.3rem);
       font-weight: 900;
-      line-height: 1.1;
-      margin-bottom: 16px;
-      letter-spacing: -0.03em;
-    }
-
-    .hero-title .highlight {
-      background: var(--gradient-primary);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      line-height: 1.08;
+      letter-spacing: -.055em;
+      overflow-wrap: anywhere;
     }
 
     .hero-sub {
-      font-size: clamp(1.05rem, 2vw, 1.3rem);
+      max-width: 35ch;
+      margin-bottom: 28px;
       color: var(--text-secondary);
-      max-width: 560px;
-      margin: 0 auto 32px;
-      line-height: 1.7;
-    }
-
-    .hero-tags {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-      margin-bottom: 40px;
+      font-size: clamp(1rem, 2vw, 1.15rem);
+      line-height: 1.75;
+      white-space: pre-line;
     }
 
     .hero-actions {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
-      gap: 14px;
+      gap: 12px;
     }
 
-    /* 时区/状态指示条 */
-    .hero-status {
-      display: inline-flex;
+    .hero-feature {
+      padding: clamp(10px, 2vw, 18px);
+      border: 1px solid #b89566;
+      border-radius: 4px 22px 4px 4px;
+      background: #f1ddba;
+      color: #312419;
+      box-shadow: 4px 4px 0 -1px #b89566, 8px 8px 0 -2px #886a4e, 0 20px 48px rgba(0, 0, 0, .24);
+    }
+
+    .paper-stage {
+      position: relative;
+      display: block;
+      padding-bottom: 9%;
+      overflow: hidden;
+      background: #725439;
+      box-shadow: inset 0 0 0 1px #563927;
+      isolation: isolate;
+      perspective: 680px;
+    }
+
+    .paper-stage img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .paper-backdrop {
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      filter: saturate(.82) sepia(.12);
+    }
+
+    .paper-stage .paper-cutout {
+      position: absolute;
+      inset: auto 0 0;
+      pointer-events: none;
+      transform-origin: center bottom;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .paper-cutout { transition: transform .36s ease-out; }
+      .paper-stage:hover .paper-cutout,
+      .paper-stage:focus-visible .paper-cutout { transform: rotateX(-9deg) translateY(-2px); }
+    }
+
+    .hero-feature figcaption {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 3px 14px;
+      padding: 12px 2px 0;
+    }
+
+    .hero-feature figcaption span {
+      color: #654d36;
+      font-size: .84rem;
+    }
+
+    .works-section {
+      padding-block: 26px clamp(46px, 7vw, 80px);
+    }
+
+    .works-section, #tools, #contact {
+      scroll-margin-top: 76px;
+    }
+
+    .works-section .section-title {
+      display: flex;
       align-items: center;
-      gap: 8px;
-      margin-top: 48px;
-      padding: 8px 20px;
-      border-radius: 9999px;
-      background: var(--bg-glass);
-      border: 1px solid var(--border-subtle);
-      font-size: 0.82rem;
-      color: var(--text-muted);
+      gap: 16px;
+      margin-bottom: 24px;
     }
 
-    .hero-status .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #22c55e;
-      animation: pulse-dot 2s ease-in-out infinite;
+    .works-section .section-title::after {
+      content: '';
+      border-top: 1px dashed var(--border-glass);
+      flex: 1;
     }
 
-    @keyframes pulse-dot {
-      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
-      50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+    .works-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .work-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-content: start;
+      gap: 8px 16px;
+      padding: clamp(18px, 3vw, 27px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .work-card:hover, .work-card:focus-visible { border-color: var(--primary); }
+    .work-card .work-kind {
+      grid-row: span 3;
+      align-self: start;
+      padding: 2px 8px;
+      border: 1px solid var(--border-glass);
+      border-radius: 3px;
+      margin-top: .1em;
+      font-size: .78rem;
+      white-space: nowrap;
+    }
+    .work-card h3 { font-size: 1.16rem; }
+    .work-card p { color: var(--text-secondary); font-size: .92rem; line-height: 1.65; }
+    .work-card span { color: var(--primary); font-size: .88rem; font-weight: 650; }
+
+    .hero a:focus-visible, .work-card:focus-visible, .tool-card:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 4px;
+    }
+
+    #navToggle, #mobileClose {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    .menu-bars {
+      display: block;
+      width: 20px;
+      height: 12px;
+      margin-inline: auto;
+      border-block: 2px solid currentColor;
+      background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+    }
+
+    @media (max-width: 760px) {
+      .hero, .works-grid { grid-template-columns: minmax(0, 1fr); }
+      .hero { gap: 32px; padding-top: 96px; }
+      .hero-title { font-size: clamp(2.75rem, 12vw, 4rem); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tool-card, .contact-item, .more-item, .hero .btn {
+        transition: none;
+        animation: none;
+      }
     }
 
     /* ===== 工具卡片网格 ===== */
     .tools-section {
-      padding: 100px 24px;
+      padding: clamp(44px, 7vw, 82px) clamp(16px, 4vw, 24px);
     }
 
     .section-label {
@@ -136,7 +264,7 @@
 
     .tools-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
       gap: 24px;
       max-width: 960px;
       margin: 0 auto;
@@ -207,7 +335,7 @@
     .contact-panel {
       max-width: 560px;
       margin: 0 auto;
-      padding: 40px;
+      padding: clamp(18px, 6vw, 40px);
       text-align: center;
     }
 
@@ -289,6 +417,8 @@
 
     .contact-item .ci-info {
       flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
     .contact-item .ci-info .ci-label {
@@ -368,24 +498,22 @@
     }
   </style>
 </head>
-<body>
-
-  <!-- 背景粒子层 -->
-  <div class="bg-particles" aria-hidden="true"></div>
+<body class="box-home">
 
   <!-- ====== 导航栏 ====== -->
   <header class="glass-nav" id="navbar">
     <div class="nav-inner">
-      <a href="index.html" class="logo">纸盒人</a>
+      <a href="index.html" class="logo box-brand"><img src="./box-mark.png" width="36" height="36" alt=""><span class="box-brand-name">纸盒人</span></a>
       <div class="nav-links">
         <a href="index.html" class="active">首页</a>
+        <a href="#works">作品</a>
         <a href="#tools">工具</a>
         <a href="about.html">关于</a>
         <a href="tech-overview.html">技术揭秘</a>
         <a href="#contact">联系</a>
       </div>
-      <button class="nav-toggle" id="navToggle" aria-label="菜单">
-        <i class="fas fa-bars"></i>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="菜单" aria-controls="mobilePanel" aria-expanded="false">
+        <span class="menu-bars" aria-hidden="true"></span>
       </button>
     </div>
   </header>
@@ -393,11 +521,12 @@
   <!-- 移动端菜单 -->
   <div class="mobile-menu-overlay" id="mobileOverlay">
     <div class="mobile-menu-panel" id="mobilePanel">
-      <button class="mobile-menu-close" id="mobileClose" aria-label="关闭菜单">
-        <i class="fas fa-times"></i>
+      <button class="mobile-menu-close" id="mobileClose" type="button" aria-label="关闭菜单">
+        <span aria-hidden="true">×</span>
       </button>
       <nav class="mobile-menu-links">
         <a href="index.html" class="active">首页</a>
+        <a href="#works">作品</a>
         <a href="#tools">工具</a>
         <a href="about.html">关于</a>
         <a href="tech-overview.html">技术揭秘</a>
@@ -409,91 +538,70 @@
   <!-- ====== 主内容 ====== -->
   <main>
 
-    <!-- ===== HERO 首屏 ===== -->
-    <section class="hero">
+    <section class="hero" aria-labelledby="home-title">
       <div class="hero-content">
-        <div class="hero-badge">
-          <i class="fas fa-code"></i> 前端开发者 / 工具创作者
+        <p class="hero-badge">前端开发者 / 工具创作者</p>
+        <div class="hero-heading">
+          <img src="./box-mark.png" width="116" height="116" alt="">
+          <h1 class="hero-title" id="home-title"><span class="highlight">纸盒人</span></h1>
         </div>
-        <h1 class="hero-title">
-          <span class="highlight">纸盒人</span>
-        </h1>
-        <p class="hero-sub">
-          用代码解决实际问题，探索 AI 与工具的可能性。
-          这里是属于我的数字工作台。
-        </p>
-        <div class="hero-tags">
-          <span class="tag tag-primary"><i class="fas fa-bolt"></i> JavaScript</span>
-          <span class="tag tag-purple"><i class="fas fa-cube"></i> Vue / React</span>
-          <span class="tag tag-accent"><i class="fas fa-mobile-alt"></i> 小程序</span>
-          <span class="tag"><i class="fas fa-paint-brush"></i> 前端开发</span>
-          <span class="tag"><i class="fas fa-tools"></i> 工具制作</span>
-          <span class="tag tag-primary"><i class="fas fa-robot"></i> AI Agent</span>
-          <span class="tag tag-purple"><i class="fas fa-brain"></i> LLM 应用</span>
-        </div>
+        <p class="hero-line">我在浏览器里做工具，也做游戏。</p>
+        <p class="hero-sub">这里有我为工作做的 Excel 和编码工具，也有业余搭建的三维战场。</p>
         <div class="hero-actions">
-          <a href="#tools" class="btn btn-primary">
-            <i class="fas fa-rocket"></i> 探索工具
-          </a>
-          <a href="about.html" class="btn btn-ghost">
-            <i class="fas fa-user"></i> 关于我
-          </a>
-          <a href="#contact" class="btn btn-ghost-purple">
-            <i class="fas fa-envelope"></i> 联系
-          </a>
+          <a href="./cinderwatch/index.html" class="btn btn-primary">试玩游戏 <span aria-hidden="true">↗</span></a>
+          <a href="about.html" class="btn btn-ghost">查看简历</a>
         </div>
-        <div class="hero-status">
-          <span class="dot"></span>
-          <span>在线 — 欢迎交流</span>
-          <span style="color:var(--border-glass-hover);margin:0 6px;">|</span>
-          <span id="liveTime" style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">--:--:--</span>
-        </div>
+      </div>
+      <figure class="hero-feature">
+        <a class="paper-stage" href="./cinderwatch/index.html" aria-label="试玩余烬守望-绍宋">
+          <img class="paper-backdrop" src="./cinderwatch/media/screenshot.jpg" width="1920" height="1080" fetchpriority="high" alt="">
+          <img class="paper-cutout" src="./paper-fort.webp" width="1200" height="410" alt="">
+        </a>
+        <figcaption><strong>余烬守望-绍宋</strong><span>浏览器塔防游戏</span></figcaption>
+      </figure>
+    </section>
+
+    <section id="works" class="works-section" aria-labelledby="works-title">
+      <h2 class="section-title" id="works-title">代表作品</h2>
+      <div class="works-grid">
+        <a id="cinderwatch-card" href="./cinderwatch/index.html" class="work-card">
+          <span class="work-kind">游戏</span>
+          <h3>余烬守望-绍宋</h3>
+          <p>在五张宋金战场布防。自动指挥会先行布阵，你可以随时接管。</p>
+          <span>开始游戏 <span aria-hidden="true">↗</span></span>
+        </a>
       </div>
     </section>
 
-    <!-- ===== 工具卡片网格 ===== -->
-    <section id="tools" class="tools-section">
-      <div class="text-center fade-in-up">
-        <span class="section-label">/ Tools</span>
-        <h2 class="section-title">精选工具</h2>
+    <section id="tools" class="tools-section" aria-labelledby="tools-title">
+      <div class="text-center">
+        <h2 class="section-title" id="tools-title">实用工具</h2>
         <p class="section-desc">一些我为自己和朋友们做的小工具，希望能帮到你。</p>
       </div>
       <div class="tools-grid">
-        <a href="parse.html" class="tool-card glass-card fade-in-up delay-100">
+        <a href="parse.html" class="tool-card glass-card paper-tool">
           <div class="card-icon"><i class="fas fa-barcode"></i></div>
           <h3>编码解析器</h3>
           <p>解析 MA 编码、AHM 编码和 GS1 编码，快速获取产品标识与批次信息。</p>
           <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
         </a>
-        <a href="Excel.html" class="tool-card glass-card fade-in-up delay-200">
+        <a href="Excel.html" class="tool-card glass-card paper-tool">
           <div class="card-icon"><i class="fas fa-file-excel"></i></div>
           <h3>Excel 数据合并</h3>
           <p>将源文件数据按列映射合并到目标文件，快速生成新 Excel 报表。</p>
           <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
         </a>
-        <a href="FortuneTeller.html" class="tool-card glass-card fade-in-up delay-300">
+        <a href="FortuneTeller.html" class="tool-card glass-card paper-tool">
           <div class="card-icon"><i class="fas fa-utensils"></i></div>
           <h3>今天吃什么</h3>
           <p>选择困难症的救星！随机推荐美食，告别「今天吃啥」的世纪难题。</p>
           <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
         </a>
-        <a href="new3D.html" class="tool-card glass-card fade-in-up delay-400">
-          <div class="card-icon"><i class="fas fa-globe"></i></div>
-          <h3>Web 3D 演示</h3>
-          <p>基于 Three.js 的地球 3D 交互展示，探索 Web 图形能力的边界。</p>
-          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
-        </a>
-        <a href="perler.html" class="tool-card glass-card fade-in-up delay-100">
+        <a href="perler.html" class="tool-card glass-card paper-tool">
           <div class="card-icon"><i class="fas fa-puzzle-piece"></i></div>
           <h3>拼豆图纸生成器</h3>
           <p>上传图片一键转为马赛克拼豆图案，支持自定义块大小和 Perler 24 色盘匹配。</p>
           <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
-        </a>
-        <a id="cinderwatch-card" href="./cinderwatch/index.html" class="tool-card glass-card fade-in-up delay-200">
-          <div class="card-icon"><i class="fas fa-chess-rook" aria-hidden="true"></i></div>
-          <h3>余烬守望-绍宋</h3>
-          <p>三维等距塔防游戏。在宋金交战的渡口和营寨布防，守住信标。</p>
-          <span class="card-arrow">开始游戏 <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
         </a>
       </div>
     </section>
@@ -506,7 +614,7 @@
         <span class="section-label">/ About</span>
         <h2 class="section-title">关于我</h2>
         <p class="section-desc">
-          一名热爱编程的前端开发者，喜欢把想法变成可用的工具。
+          我是王豪杰。工作中做医疗和供应链系统，业余做浏览器工具和小游戏。
         </p>
       </div>
       <div class="more-grid fade-in-up delay-200">
@@ -595,13 +703,17 @@
     function openMobileMenu() {
       mobileOverlay.classList.add('open');
       mobilePanel.classList.add('open');
+      navToggle.setAttribute('aria-expanded', 'true');
       document.body.style.overflow = 'hidden';
+      mobileClose.focus();
     }
 
     function closeMobileMenu() {
       mobileOverlay.classList.remove('open');
       mobilePanel.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = '';
+      navToggle.focus({ preventScroll: true });
     }
 
     navToggle.addEventListener('click', openMobileMenu);
@@ -628,17 +740,6 @@
     document.querySelectorAll('.fade-in-up, .fade-in').forEach(el => {
       observer.observe(el);
     });
-
-    // 实时时钟
-    function updateClock() {
-      const now = new Date();
-      const h = String(now.getHours()).padStart(2,'0');
-      const m = String(now.getMinutes()).padStart(2,'0');
-      const s = String(now.getSeconds()).padStart(2,'0');
-      document.getElementById('liveTime').textContent = h + ':' + m + ':' + s;
-    }
-    updateClock();
-    setInterval(updateClock, 1000);
 
     // 弹窗系统
     const dialogOverlay = document.getElementById('dialogOverlay');
@@ -682,12 +783,12 @@
     .then(function(r) { return r.json(); })
     .then(function(m) {
       var badge = document.querySelector('.hero-badge');
-      if (badge && m.hero_badge) badge.innerHTML = '<i class="fas fa-code"></i> ' + m.hero_badge;
+      if (badge && m.hero_badge) badge.textContent = m.hero_badge;
       var hl = document.querySelector('.hero-title .highlight');
       if (hl && m.hero_title) hl.textContent = m.hero_title;
       var sub = document.querySelector('.hero-sub');
-      if (sub && m.hero_subtitle) sub.innerHTML = m.hero_subtitle.replace(/\n/g, '<br>');
-      var logo = document.querySelector('.logo');
+      if (sub && m.hero_subtitle) sub.textContent = m.hero_subtitle;
+      var logo = document.querySelector('.box-brand-name');
       if (logo && m.site_name) logo.textContent = m.site_name;
       if (m.contact_email) {
         var ev = document.querySelector('#emailContact .ci-value');
@@ -711,12 +812,12 @@
   fetch(API + '/tools')
     .then(function(r) { return r.json(); })
     .then(function(arr) {
-      if (!arr || !arr.length) return;
+      if (!Array.isArray(arr) || !arr.length) return;
       var grid = document.querySelector('.tools-grid');
-      if (!grid) return;
-      // 游戏随站点发布，刷新远程工具列表时保留它的入口。
-      var gameCard = grid.querySelector('#cinderwatch-card');
-      grid.replaceChildren(gameCard);
+      var workPaths = new Set(Array.from(document.querySelectorAll('.works-grid .work-card'), function(card) {
+        return new URL(card.href).pathname.replace(/\/index\.html$/, '/');
+      }));
+      var cards = document.createDocumentFragment();
       var iconMap = {
         barcode:'fa-barcode', 'file-excel':'fa-file-excel', utensils:'fa-utensils',
         globe:'fa-globe', code:'fa-code', link:'fa-link',
@@ -726,19 +827,24 @@
         gavel:'fa-gavel', user:'fa-user', envelope:'fa-envelope',
         steam:'fa-steam', github:'fa-github', star:'fa-star'
       };
-      var delays = ['delay-100','delay-200','delay-300','delay-400'];
-      arr.forEach(function(t, i) {
-        var ic = iconMap[t.icon] || 'fa-link';
+      arr.forEach(function(t) {
+        if (!t || typeof t.title !== 'string' || !t.title.trim() || typeof t.url !== 'string' || !t.url.trim()) return;
+        var url;
+        try { url = new URL(t.url, document.baseURI); } catch (e) { return; }
+        if (!['http:', 'https:'].includes(url.protocol) && !(location.protocol === 'file:' && url.protocol === 'file:')) return;
+        var path = url.pathname.replace(/\/index\.html$/, '/');
+        if (url.origin === location.origin && workPaths.has(path)) return;
+        var ic = Object.hasOwn(iconMap, t.icon) ? iconMap[t.icon] : 'fa-link';
         var c = document.createElement('a');
-        c.href = t.url || '#';
-        c.className = 'tool-card glass-card fade-in-up ' + (delays[i % 4] || '');
-        c.classList.add('visible');
+        c.href = url.href;
+        c.className = 'tool-card glass-card paper-tool';
         c.innerHTML = '<div class="card-icon"><i class="fas ' + ic + '"></i></div>'
           + '<h3>' + escHtml(t.title) + '</h3>'
           + '<p>' + escHtml(t.description || '') + '</p>'
           + '<span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>';
-        grid.insertBefore(c, gameCard);
+        cards.appendChild(c);
       });
+      if (cards.childElementCount) grid.replaceChildren(cards);
     })
     .catch(function() { /* 保持已有卡片 */ });
 

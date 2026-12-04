@@ -102,7 +102,59 @@ html:has(#audio-settings[open]),body:has(#audio-settings[open]){touch-action:aut
 #map-picker button{min-height:40px;padding:5px 12px;border:1px solid #8e7148;color:inherit;background:#222423;font:inherit;cursor:pointer}
 #map-picker button[type=submit]{background:#543621;color:#ffe0ad}
 #map-picker button:disabled{opacity:.48;cursor:default}
-#audio-settings :focus-visible,#map-picker :focus-visible{outline:2px solid #ffda93;outline-offset:2px}
+html:has(#custom-hero-editor[open]),body:has(#custom-hero-editor[open]){touch-action:auto}
+#custom-hero-editor{
+  --editor-edge:10px;--editor-inset:14px;
+  --editor-top:calc(var(--editor-edge) + env(safe-area-inset-top,0px));
+  --editor-right:calc(var(--editor-edge) + env(safe-area-inset-right,0px));
+  --editor-bottom:calc(var(--editor-edge) + env(safe-area-inset-bottom,0px));
+  --editor-left:calc(var(--editor-edge) + env(safe-area-inset-left,0px));
+  position:fixed;inset:var(--editor-top) var(--editor-right) var(--editor-bottom) var(--editor-left);
+  box-sizing:border-box;width:min(550px,calc(100% - var(--editor-left) - var(--editor-right)));max-width:none;
+  max-height:none;overflow:hidden;margin:auto;padding:0;border:1px solid #a17d46;background:#111318;color:#efe4cd;
+  box-shadow:0 0 0 3px #0a0b0e,0 8px 24px #0009;font:600 14px/1.35 CinderwatchSC,system-ui,sans-serif;color-scheme:dark
+}
+#custom-hero-editor::backdrop{background:#08090bb3}
+#custom-hero-form{display:flex;flex-direction:column;max-height:calc(100vh - var(--editor-top) - var(--editor-bottom) - 2px);max-height:calc(100dvh - var(--editor-top) - var(--editor-bottom) - 2px))}
+#custom-hero-editor header{display:flex;flex:none;align-items:center;gap:9px;padding:9px var(--editor-inset);border-bottom:1px solid #5d4c35;background:#191a22}
+#custom-hero-editor header canvas{position:static;flex:none;width:42px;height:42px;image-rendering:pixelated;border:1px solid #816644;background:#10121a}
+#custom-hero-editor h2{margin:0;color:#f4ca86;font-size:18px}
+#custom-hero-preview{display:block;margin-top:2px;color:#d4bb90;font-size:12px;font-variant-numeric:tabular-nums}
+#custom-hero-editor .editor-body{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px var(--editor-inset);scrollbar-width:thin;scrollbar-color:#8f6a40 #171820}
+#custom-hero-editor .editor-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px 9px}
+#custom-hero-editor label{grid-column:span 3;display:grid;align-content:start;gap:3px;min-width:0;color:#c7bda9;font-size:12px}
+#custom-hero-editor label.editor-stat{grid-column:span 2}
+#custom-hero-editor :is(input,select,button){box-sizing:border-box;min-width:0;min-height:36px;padding:4px 8px;border:1px solid #816644;border-radius:0;background:#22212a;color:#efe4cd;box-shadow:inset 0 -2px #151620;font:600 14px/1.35 CinderwatchSC,system-ui,sans-serif}
+#custom-hero-editor :is(input,select){width:100%}
+#custom-hero-editor input[type=color]{padding:4px;cursor:pointer}
+#custom-hero-editor select{appearance:none;cursor:pointer;padding-inline-end:27px;background:#22212a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23e8b04a' d='M1 1h10v2H9v2H7v2H5V5H3V3H1z'/%3E%3C/svg%3E") right 8px center/no-repeat}
+#custom-hero-editor option{background:#171923;color:#efe4cd}
+#custom-hero-editor :is(select,button):hover{border-color:#e0ad65}
+@supports (appearance:base-select) and selector(::picker(select)){
+  #custom-hero-editor select,#custom-hero-editor select::picker(select){appearance:base-select}
+  #custom-hero-editor select{background:#22212a;padding-inline-end:8px}
+  #custom-hero-editor select::picker-icon{content:'';width:10px;height:6px;align-self:center;background:#e8b04a;clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%)}
+  #custom-hero-editor select:open::picker-icon{rotate:180deg}
+  #custom-hero-editor select::picker(select){margin-block:3px;padding:2px;border:1px solid #a17d46;border-radius:0;background:#171923;color:#efe4cd;box-shadow:0 0 0 2px #0a0b0e,0 4px 8px #0009}
+  #custom-hero-editor option{min-height:36px;padding:5px 6px;border-block-end:1px solid #433726;gap:5px}
+  #custom-hero-editor option:last-child{border-block-end:none}
+  #custom-hero-editor option:checked{background:#473222;color:#ffe0a8}
+  #custom-hero-editor option:is(:hover,:focus-visible){background:#583d25;color:#ffe0a8;outline-offset:-2px}
+  #custom-hero-editor option::checkmark{color:#e8b04a}
+}
+#custom-hero-editor .editor-body p{color:#c7bda9;margin:8px 0 0;font-size:12px}
+#custom-hero-editor #custom-hero-error{color:#ffb19c}
+#custom-hero-editor footer{display:flex;flex:none;justify-content:flex-end;gap:7px;padding:7px var(--editor-inset);border-top:1px solid #5d4c35;background:#191a22}
+#custom-hero-editor footer button{min-width:70px;cursor:pointer}
+#custom-hero-editor button[type=submit]{background:#543621;color:#ffe0ad}
+@media (min-width:520px){#custom-hero-editor label{grid-column:span 2}}
+@media (max-width:360px){#custom-hero-editor{--editor-inset:9px}#custom-hero-editor .editor-grid{column-gap:6px}}
+@media (pointer:coarse){#custom-hero-editor :is(input,select,button){min-height:40px}#custom-hero-editor input{font-size:16px}}
+@media (max-height:430px){#custom-hero-editor header{padding-block:5px}#custom-hero-editor header canvas{width:36px;height:36px}#custom-hero-editor .editor-body{padding-block:7px}#custom-hero-editor footer{padding-block:4px}}
+#hero-panel .hero-custom-text{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffdfaa;font-size:12px}
+#hero-panel:has([data-hero=custom]:not([hidden])){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:540px){#hero-panel:has([data-hero=custom]:not([hidden])) [data-hero]{flex-direction:column}#hero-panel:has([data-hero=custom]:not([hidden])) .hero-card-labels{justify-items:center;width:53px}#hero-panel .hero-custom-text{max-width:100%}}
+#audio-settings :focus-visible,#map-picker :focus-visible,#custom-hero-editor :focus-visible{outline:2px solid #ffda93;outline-offset:2px}
 @media (max-width:520px){#map-picker{padding:12px}#map-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-height:620px) and (max-width:520px){#map-picker .map-preview{aspect-ratio:2.65/1}#map-picker footer{position:sticky;bottom:0;background:#111318;padding-top:4px}}
 @media (max-height:430px) and (min-width:560px){#map-picker{padding:10px}#map-options{grid-template-columns:repeat(5,minmax(0,1fr))}#map-picker h2{margin-bottom:4px}#map-picker p{margin:6px 0}#map-picker .season-options,#map-picker .weather-control{margin-bottom:7px}}
@@ -119,6 +171,30 @@ html:has(#audio-settings[open]),body:has(#audio-settings[open]){touch-action:aut
   </div>
   <div id="hero-panel" role="group" aria-label="大本营与英雄" hidden></div>
 </div>
+<dialog id="custom-hero-editor" aria-labelledby="custom-hero-title">
+  <form id="custom-hero-form">
+    <header>
+      <canvas id="custom-hero-portrait" aria-hidden="true"></canvas>
+      <div><h2 id="custom-hero-title" tabindex="-1" autofocus>自创武将</h2><output id="custom-hero-preview" aria-live="polite"></output></div>
+    </header>
+    <div class="editor-body">
+      <div class="editor-grid">
+        <label>武将姓名<input name="heroName" required maxlength="6"></label>
+        <label>技能名称<input name="skill" required maxlength="8"></label>
+        <label>普攻兵种<select name="role"><option value="sword">近战刀兵</option><option value="archer" selected>远程弓手</option></select></label>
+        <label>技能效果<select name="effect"><option value="damage">范围伤害</option><option value="slow" selected>群体减速</option><option value="heal">治疗武将</option></select></label>
+        <label class="editor-stat">作用半径<input name="radius" type="number" min="2" max="5" required></label>
+        <label class="editor-stat">冷却秒数<input name="cooldown" type="number" min="16" max="32" required></label>
+        <label class="editor-stat">效果强度<input name="power" type="number" required></label>
+        <label>装束<select name="outfit"><option value="militia" selected>轻装</option><option value="armored">半身甲</option><option value="heavy">重甲</option></select></label>
+        <label>主色<input name="color" type="color"></label>
+      </div>
+      <p id="custom-hero-help"></p>
+      <p id="custom-hero-error" role="status" hidden></p>
+    </div>
+    <footer><button id="custom-hero-cancel" type="button">取消</button><button type="submit">保存武将</button></footer>
+  </form>
+</dialog>
 <dialog id="audio-settings" aria-labelledby="audio-heading">
   <h2 id="audio-heading" data-pixel-label>声音设置</h2>
   <div class="volume-control">
