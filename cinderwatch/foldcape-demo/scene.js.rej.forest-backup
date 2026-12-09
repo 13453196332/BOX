@@ -1,0 +1,28 @@
+@@ -38,1 +40,2 @@
+     torn(bandOf(walk,.83),S.path,'#efe2bc'); line(walk,.07,'#b1885b70');
++    if(forestCabin)torn(bandOf(forestTrail,.48),'#beab7c','#dfd3a9');
+@@ -73,1 +76,1 @@
+-  const stops={tower:[],town:[],pier:[],post:[]};
++  const stops={tower:[],town:[],pier:[],post:[],forest:[]};
+@@ -118,1 +121,1 @@
+-    const archive=(hasRoom('town')&&x===18&&z===-7)||stop==='pier';
++    const archive=(hasRoom('town')&&x===18&&z===-7)||stop==='pier'||stop==='forest';
+@@ -120,1 +123,2 @@
+       const body=(xx,yy)=>pane(P,xx,yy,.83,.86);body(b.x0+.45,1.25);body(b.x1-1.33,1.25);
++      if(stop==='forest')layer(P,'#efe0b4',g=>{rect(g,-.37,1.86,.74,.43,.025);g.fillStyle='#49695c';rect(g,-.27,2.06,.54,.045,0);rect(g,-.27,1.96,.43,.045,0);});
+@@ -210,1 +214,6 @@
+   if(boxMode)mailbox(...postSite);
++  if(forestCabin){
++    cottage(...forestSite,3.85,2.62,'#b4c1a2','#83574a',.08,'forest');
++    for(const [x,z,k] of [[17.7,-18.3,.91],[20,-21,1.13],[24.2,-19,1.17],[24.4,-15,1.05]])prop(x,z,'pine',k,Math.round(x)%2);
++    prop(19.6,-12.6,'marker',.67,1);
++  }
+@@ -299,1 +308,1 @@
+-    if(dockRoom||roomType==='studio')card(4.2,2.27,-4.96,2.3,1.51,P=>{
++    if(dockRoom||roomType==='studio'||roomType==='forest')card(4.2,2.27,-4.96,2.3,1.51,P=>{
+@@ -361,1 +370,2 @@
+     landmarks.town=[22,3.8,-7,23,2.4,-8,35,8];
++    if(forestCabin)landmarks.forest=[21,4.1,-17,21,1.6,-16.5,29,9];
+@@ -384,1 +394,2 @@
+     town:[18,1,-6.94,18,1.05,-6.8,6.9,12],
++    forest:[21,1,-16.44,21,1.05,-16.44,7.2,6],

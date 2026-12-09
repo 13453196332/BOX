@@ -8,7 +8,8 @@
 
 - **四种防御建筑，各有三级。** 敌军包括披甲步卒、轻装骑兵和铁浮屠，每张地图的第五波由金军将领压阵。击败获鹿决战的完颜娄室后，下一轮八公山·下蔡会遇到完颜活女。
 - **Battlefields that rebuild themselves.** After each boss the slab crumbles away and a new one, with a different road, assembles out of the dark.
-- **六张地图。** 主战役按八公山·下蔡 → 长社龙纛 → 尧山雨战 → 获鹿决战推进，战败重试当前章节。八公山·下蔡为 72 × 72 游戏单位，两路敌军分别经东西两座浮桥进攻下蔡城，各自抵达不同入口，共用城防耐久。其余地图保持 54 × 54，河滩守关和霜原守寨可在地图菜单中单独选择。
+- **七张地图。** 主战役仍按八公山·下蔡 → 长社龙纛 → 尧山雨战 → 获鹿决战推进，战败重试当前章节。八公山·下蔡为 72 × 72 游戏单位，两路敌军分别经东西两座浮桥进攻下蔡城，各自抵达不同入口，共用城防耐久。尧山决战为 66 × 96 的长方形（不下雨），其余地图保持 54 × 54。河滩守关、霜原守寨和尧山决战可在地图菜单中单独选择。
+- **尧山决战（独立对攻）。** 宋军对阵金军 AI，双方元帅坐镇大营，为军队提供伤害加成，并可决定下一批援兵走东路、西路或分兵。双方都能在己方地基建弩楼、哨所，也能用金币招募武将；宋军可招募岳飞和韩世忠。先攻破对方大营的一方获胜。
 - **Light as the main character.** A flickering beacon, a brazier on every tower, flaming arrows, cannon flashes and chain lightning, with moving shadows.
 - **A miniature look.** The scene is drawn at about half resolution, then given an ordered dither, a vignette and film grain. Tilt-shift blur is optional.
 - **No asset files.** Every model, texture and sound is generated in code.
@@ -91,7 +92,13 @@ This joins `src/*.js` into `index.html` and inlines three.js and the Simplified 
 | `src/40-fx.js`, `41-weather.js` | Lights, particles, lightning, decals, snow, ash, dust and fireflies |
 | `src/50-rig.js`, `src/52-song-rigs.js` | Characters built from instanced parts, debris and Song–Jin unit models |
 | `src/60-towers.js`, `61-monsters.js`, `62-game.js` | Towers, monsters and the crowd, waves and the AI commander |
-| `src/70-pixelfont.js`, `72-ui.js` | Pixel font, HUD, menus, input |
+| `src/59-structure-construction.js` | Shared scaffolds, model parts, motion, landing effects and geometry cleanup |
+| `src/70-pixelfont.js` | Pixel font and icons |
+| `src/72-ui.js` | Shared UI state, initialization and per-frame updates |
+| `src/72-battle-input.js` | Keyboard, pointer, touch and gamepad input; gameplay commands |
+| `src/72-battle-hud.js` | Battle overlay, toolbar and layout |
+| `src/72-build-menu.js` | World-anchored construction and upgrade menus |
+| `src/71-battle-widgets.js`, `src/71-hero-card.js` | Shared structure detail panels, meters and hero cards |
 | `src/80-audio.js` | Synthesized sound |
 | `src/90-main.js` | Camera and main loop |
 | `tools/` | Build script and test tools |

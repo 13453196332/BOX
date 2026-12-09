@@ -96,6 +96,14 @@ function canBuildCamp(site, kind) {
     G.gold >= CAMP[kind].cost && (kind !== 'supply' || !G.B.campSites.some(p => p.camp?.kind === kind));
 }
 
+function campBlueprint(kind, rng) {
+  return campParts(kind, rng).map(factory => {
+    const soup = new Soup();
+    factory(soup);
+    return { soup, y: 0 };
+  });
+}
+
 function buildCamp(site, kind) {
   if (!canBuildCamp(site, kind)) return false;
   const B = G.B, lane = site.lane ? B.reinforcement.path : B, road = pathAt(lane, site.s, {});
@@ -105,14 +113,8 @@ function buildCamp(site, kind) {
   group.position.set(site.x - terrain.position.x, site.y - terrain.position.y, site.z - terrain.position.z);
   group.rotation.y = yaw; terrain.add(group);
   const rng = makeRng(B.seed + site.slot * 143 + 71);
-  const parts = campParts(kind, rng).map((factory, i) => {
-    const S = new Soup(); factory(S);
-    const mesh = new THREE.Mesh(S.build(), MAT.world); mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh); mesh.visible = false;
-    return { mesh, start: .16 + .34 * i, landed: false };
-  });
-  const scaf = new THREE.Mesh(scaffoldGeo(1.58, kind === 'barracks' ? 2.52 : 1.98), MAT.world);
-  scaf.scale.y = .01; group.add(scaf);
+  const parts = StructureConstruction.parts(group, campBlueprint(kind, rng), .16, .34);
+  const scaf = StructureConstruction.scaffold(group, 1.58, kind === 'barracks' ? 2.52 : 1.98, false);
   const cs = Math.cos(yaw), sn = Math.sin(yaw);
   const squad = kind === 'barracks' ? {
     pad: site, x: site.x, z: site.z, yaw, lvl: 0, campSquad: true, alive: true, rally: road,
@@ -149,20 +151,10 @@ function updateCamps(B, dt) {
     if (!c) continue;
     if (c.state === 'build') {
       c.time += dt;
-      c.scaf.scale.y = Math.max(.01, smooth(0, .34, c.time) * (1 - smooth(1.88, CAMP_BUILD_TIME, c.time)));
-      for (const part of c.parts) {
-        const a = sat((c.time - part.start) / .42);
-        part.mesh.visible = a > 0;
-        part.mesh.position.y = 2.05 * (1 - a * a);
-        if (a === 1 && !part.landed) {
-          part.landed = true;
-          fxDust(p.x, p.y + .24, p.z, 5, .85, { speed: 1.6 });
-          sfx('hammer', p.x, p.z, .44);
-        }
-      }
+      StructureConstruction.update(c.scaf, c.parts, c.time, CAMP_BUILD_TIME, p, .42, 2.05);
       if (c.time >= CAMP_BUILD_TIME) {
         c.state = 'active';
-        c.group.remove(c.scaf); c.scaf.geometry.dispose(); c.scaf = null;
+        StructureConstruction.dispose(c.scaf); c.scaf = null;
         if (c.squad) for (const x of [-1.05, 1.05]) {
           const f = c.squad.w([x, .8, 1.04], {});
           B.flames.push(addFlame({ ...f, size: .3, embers: .25, glow: .7, on: 1 }));

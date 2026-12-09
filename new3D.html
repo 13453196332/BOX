@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link rel="stylesheet" href="shared.css">
+  <script src="paper-nav.js" defer></script>
   <style>
     html, body { margin: 0; padding: 0; }
 
@@ -92,7 +93,8 @@
     <div class="canvas-wrap fade-in-up delay-100">
       <div id="canvas-container"></div>
       <p class="three-caption">
-        <i class="fas fa-sync-alt"></i> 地球自动旋转 · Three.js
+        <button type="button" id="earth-spin" class="btn btn-ghost" aria-pressed="true">自动旋转</button>
+        <button type="button" id="earth-reset" class="btn btn-ghost">重置视角</button>
       </p>
     </div>
   </main>
@@ -165,15 +167,46 @@
 
     camera.position.z = 2.8;
 
-    function animate() {
+    const surface = renderer.domElement;
+    surface.style.touchAction = 'pan-y';
+    surface.style.cursor = 'grab';
+    const spinButton = document.getElementById('earth-spin');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let spinning = !reduceMotion.matches, drag, previous;
+    function setSpin(value) {
+      spinning = value;
+      spinButton.setAttribute('aria-pressed', String(value));
+    }
+    setSpin(spinning);
+    reduceMotion.addEventListener('change', event => { if (event.matches) setSpin(false); });
+    spinButton.addEventListener('click', () => setSpin(!spinning));
+    document.getElementById('earth-reset').addEventListener('click', () => earth.rotation.set(0, 0, 0));
+    surface.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      surface.setPointerCapture(event.pointerId);
+      surface.style.cursor = 'grabbing';
+    });
+    surface.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      earth.rotation.y += (event.clientX - drag.x) * .008;
+      earth.rotation.x = Math.max(-1.25, Math.min(1.25, earth.rotation.x + (event.clientY - drag.y) * .008));
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+    });
+    surface.addEventListener('lostpointercapture', () => { drag = undefined; surface.style.cursor = 'grab'; });
+    function animate(now) {
       requestAnimationFrame(animate);
-      earth.rotation.y += 0.004;
+      const dt = Math.min((now - (previous ?? now)) / 1000, .05);
+      previous = now;
+      if (spinning && !drag) earth.rotation.y += dt * .24;
       renderer.render(scene, camera);
     }
-    animate();
+    requestAnimationFrame(animate);
 
     window.addEventListener('resize', resizeCanvas);
   </script>
   <script src="theme.js"></script>
+  <script src="paper-motion.js" defer></script>
 </body>
 </html>

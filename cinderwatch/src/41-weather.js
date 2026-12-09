@@ -86,7 +86,8 @@ function setWeatherBoard(B, instant) {
 
 function startWeather(at, amount) {
   const variety = .50 * amount * amount, rng = WX.rng;
-  const weights = WEATHER_WEIGHTS[selectedSeason()].map(weight => lerp(weight, 20, variety));
+  const weights = WEATHER_WEIGHTS[selectedSeason()].map((weight, i) =>
+    G.B.bio.noRain && WEATHER_KINDS[i] === 'rain' ? 0 : lerp(weight, 20, variety));
   const previous = WX.to ? WEATHER_KINDS.indexOf(WX.to.kind) : -1;
   let roll = rng() * weights.reduce((total, weight, i) => i === previous ? total : total + weight, 0);
   const kind = WEATHER_KINDS.find((_, i) => i !== previous && (roll -= weights[i]) < 0);

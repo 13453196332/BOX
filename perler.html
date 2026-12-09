@@ -8,6 +8,7 @@
   <link rel="icon" href="./博客.png" type="image/png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="shared.css">
+  <script src="paper-nav.js" defer></script>
   <style>
     /* ===== 拼豆页专属样式 ===== */
     .perler-page {
@@ -429,7 +430,7 @@
 
         <!-- 文件上传 -->
         <div class="control-group">
-          <label class="control-label"><i class="fas fa-image"></i> 选择图片</label>
+          <label class="control-label" for="imageInput"><i class="fas fa-image" aria-hidden="true"></i> 选择图片</label>
           <div class="file-upload-area">
             <span class="btn btn-primary btn-sm file-upload-btn">
               <i class="fas fa-upload"></i> 上传图片
@@ -444,7 +445,7 @@
 
         <!-- 马赛克块大小 -->
         <div class="control-group">
-          <label class="control-label"><i class="fas fa-th"></i> 马赛克块大小</label>
+          <label class="control-label" for="blockSize"><i class="fas fa-th" aria-hidden="true"></i> 马赛克块大小</label>
           <div class="slider-wrap">
             <input type="range" id="blockSize" min="6" max="64" value="10" step="1">
             <span class="slider-value" id="blockSizeDisplay">10</span>
@@ -456,12 +457,12 @@
         <div class="control-group">
           <div class="toggle-wrap">
             <label class="toggle-switch">
-              <input type="checkbox" id="quantizeToggle" checked>
-              <span class="toggle-track"></span>
+              <input type="checkbox" id="quantizeToggle" aria-describedby="quantizeHint" checked>
+              <span class="toggle-track" aria-hidden="true"></span>
             </label>
-            <span class="toggle-label"><i class="fas fa-palette"></i> 颜色量化匹配</span>
+            <label class="toggle-label" for="quantizeToggle"><i class="fas fa-palette" aria-hidden="true"></i> 颜色量化匹配</label>
           </div>
-          <div class="toggle-hint">将色块匹配到 Perler 24 色拼豆色盘，更接近真实成品效果</div>
+          <div class="toggle-hint" id="quantizeHint">将色块匹配到 Perler 24 色拼豆色盘，更接近真实成品效果</div>
         </div>
 
         <!-- 操作按钮 -->
@@ -558,20 +559,6 @@
       }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
       document.querySelectorAll('.fade-in-up').forEach(function(el) { observer.observe(el); });
 
-      // 主题切换
-      var themeBtn = document.createElement('button');
-      themeBtn.id = 'themeToggle';
-      themeBtn.className = 'btn btn-ghost btn-sm';
-      themeBtn.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:50;';
-      themeBtn.innerHTML = '<i class="fas fa-moon"></i>';
-      themeBtn.setAttribute('title', '切换主题');
-      document.body.appendChild(themeBtn);
-      themeBtn.addEventListener('click', function() {
-        var html = document.documentElement;
-        var isLight = html.getAttribute('data-theme') === 'light';
-        html.setAttribute('data-theme', isLight ? '' : 'light');
-        themeBtn.innerHTML = isLight ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
-      });
     })();
 
     // =============================================
@@ -852,7 +839,8 @@
         saveHint.style.display = 'none';
 
         // 滚动到画布
-        document.getElementById('previewCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        resultCanvas.dispatchEvent(new Event('paper:rise', { bubbles: true }));
+        document.getElementById('previewCard').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
       });
 
       // ---- 保存为图片 ----
@@ -900,5 +888,6 @@
     })();
   </script>
   <script src="theme.js"></script>
+  <script src="paper-motion.js" defer></script>
 </body>
 </html>

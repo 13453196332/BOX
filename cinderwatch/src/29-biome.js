@@ -82,7 +82,15 @@ const BAGONG = {
   trees: [['willow', 13, 2.5, 3.8], ['tree', 15, 2.3, 3.5]], rocks: 60, tufts: 540,
 };
 const CAMPAIGN = [BAGONG, BIOMES[2], BIOMES[3], BIOMES[4]];
-const MAPS = [...CAMPAIGN, BIOMES[0], BIOMES[1]];
+const YAO_DUEL = {
+  ...BIOMES[3], key: 'yao-duel', paletteKey: 'ember', name: '尧山决战', chapter: '宋金对攻', objective: '宋军大营',
+  half: 33, halfZ: 48, duel: true, noRain: true,
+  col: { ...BIOMES[3].col, road: 0x8c826b, roadD: 0x574e42 },
+  hemi: [0xadc3cf, 0x625b50, 1.45], moon: [0xffdab0, 2.08], fill: [0x859fc5, .48], moonPos: [-38, 43, 24],
+  clear: [.016, .023, .027], mistAmb: [.105, .14, .16], mist: [-.49, .49, .46, .12],
+  lift: [.018, .023, .027], sat: .79, expo: 1.06,
+};
+const MAPS = [...CAMPAIGN, YAO_DUEL, BIOMES[0], BIOMES[1]];
 
 function selectCampaignStart(value, boardIndex) {
   const map = MAPS.find(b => b.key === value || b.name === value) ?? BIOMES[value];
@@ -128,6 +136,12 @@ function setBiomeLook(B, instant) {
   const f = MAT.fall.uniforms; f.uFP.value.fromArray(b.fall); f.uFA.value.fromArray(b.fallA); f.uFB.value.fromArray(b.fallB);
   setWeatherBoard(B, instant);
   const m = B.mirrored, p = b.moonPos; LT.moon.position.set(m ? p[2] : p[0], p[1], m ? p[0] : p[2]); LT.moon.target.position.set(0, 0, 0);
+  const shadow = LT.moon.shadow, sc = shadow.camera;
+  const radius = b.duel ? Math.hypot(B.half, B.halfZ) + 2 : BH * 1.7;
+  sc.left = sc.bottom = -radius; sc.right = sc.top = radius;
+  sc.far = b.duel ? 145 : 130;
+  sc.updateProjectionMatrix();
+  shadow.needsUpdate = true;
   applyLook(LOOK.cur); updateWeather(0, LOOK.cur, b.sway);
 }
 function updateBiomeLook(dt) {

@@ -71,14 +71,6 @@ function blueprint(kind, lvl) {
   return { pieces, mounts };
 }
 
-function scaffoldGeo(w, h) {
-  const S = new Soup(), c = mulC(COL.woodL, .9), c2 = COL.wood;
-  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) S.seg([a * w, 0, b * w], [a * w, h, b * w], .04, .035, c, { l: L_WOOD, n: 4 });
-  for (let y = .9; y < h; y += 1.05) for (let k = 0; k < 4; k++) { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]], [a, b] = q[k], [cc, d] = q[(k + 1) % 4]; S.seg([a * w, y, b * w], [cc * w, y, d * w], .03, .03, c2, { l: L_WOOD, n: 4 }); if (k & 1) S.seg([a * w, y - .9, b * w], [cc * w, y, d * w], .022, .022, c, { l: L_WOOD, n: 3 }); }
-  S.box(w * 1.2, .05, .34, 0, Math.min(h - .2, 1.95), w + .12, c2, { l: L_WOOD }); S.box(.34, .05, w * 1.2, -w - .12, Math.min(h - .25, .95), 0, c, { l: L_WOOD });
-  return S.build();
-}
-
 let TOWER_STUN = false;
 function findTarget(x, z, range, air, ground, minRange = 0) {
   if (G.phase !== 'play' || TOWER_STUN) return null;
@@ -116,17 +108,14 @@ class Tower {
     const bp = blueprint(this.kind, this.lvl); this.bp = bp; this.mounts = bp.mounts; this.bt = 0; this.state = this.lvl ? 'upgrade' : 'build';
     this.clearModel(true);
     const n = bp.pieces.length, gap = Math.min(.2, 1.45 / n);
-    bp.pieces.forEach((p, i) => {
-      const mesh = new THREE.Mesh(p.soup.build(), MAT.world); mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; mesh.position.y = p.y + 2.4;
-      this.group.add(mesh); this.pieces.push({ mesh, y: p.y, t0: .32 + i * gap, landed: false, soup: p.soup });
-    });
+    this.pieces = StructureConstruction.parts(this.group, bp.pieces, .32, gap);
     this.tEnd = .32 + n * gap + .3;
-    this.scaf = new THREE.Mesh(scaffoldGeo(1.25, Math.min(4.4, bp.mounts.top + .3)), MAT.world); this.scaf.castShadow = true; this.scaf.scale.set(1, .01, 1); this.group.add(this.scaf);
+    this.scaf = StructureConstruction.scaffold(this.group, 1.25, Math.min(4.4, bp.mounts.top + .3));
     fxDust(this.x, this.y + .1, this.z, 7, 1.0, { speed: 1.6 });
     sfx('hammer', this.x, this.z, .8, .3);
   }
   clearModel(keepLights) {
-    for (const p of this.pieces) { this.group.remove(p.mesh); p.mesh.geometry.dispose(); } this.pieces.length = 0;
+    for (const p of this.pieces) { StructureConstruction.dispose(p.mesh); } this.pieces.length = 0;
     for (const k of ['staticMesh', 'scaf', 'carriage', 'crystal']) if (this[k]) { this.group.remove(this[k]); this[k].traverse(o => { if (o.geometry) o.geometry.dispose(); }); this[k] = null; }
     if (this.crossbows) {
       this.group.remove(this.crossbows); this.crossbows.children[0].geometry.dispose(); this.crossbows = null;
@@ -137,9 +126,9 @@ class Tower {
   }
   finish() {
     const M = new Soup(); for (const p of this.pieces) M.merge(p.soup, { p: [0, p.y, 0], ao: [0, 1.0, .72] });
-    for (const p of this.pieces) { this.group.remove(p.mesh); p.mesh.geometry.dispose(); } this.pieces.length = 0;
+    for (const p of this.pieces) { StructureConstruction.dispose(p.mesh); } this.pieces.length = 0;
     this.staticMesh = new THREE.Mesh(M.build(), MAT.world); this.staticMesh.castShadow = this.staticMesh.receiveShadow = true; this.group.add(this.staticMesh);
-    if (this.scaf) { this.group.remove(this.scaf); this.scaf.geometry.dispose(); this.scaf = null; }
+    if (this.scaf) { StructureConstruction.dispose(this.scaf); this.scaf = null; }
     const mt = this.mounts, lvl = this.lvl, d = this.def;
     if (mt.flame) { const p = this.w(mt.flame, {}); this.flame = addFlame({ x: p.x, y: p.y, z: p.z, size: mt.flameSize, on: 0, layers: mt.flameSize > .7 ? 2 : 1, glow: 1 }); this.em.x = p.x; this.em.y = p.y + .25; this.em.z = p.z; this.em.r = 1; this.em.g = .56; this.em.b = .26; }
     if (mt.flame2) { const p = this.w(mt.flame2, {}); this.flame2 = addFlame({ x: p.x, y: p.y, z: p.z, size: mt.flameSize, on: 0 }); }
@@ -206,14 +195,7 @@ class Tower {
     const d = this.def, lvl = this.lvl; this.recent = Math.max(0, this.recent - dt * .25);
     if (this.state !== 'active') {
       this.bt += dt; const bt = this.bt;
-      if (this.scaf) this.scaf.scale.y = bt < this.tEnd - .25 ? easeOutBack(bt / .3) : Math.max(.01, 1 - (bt - (this.tEnd - .25)) / .25);
-      for (const p of this.pieces) {
-        const u = (bt - p.t0) / .24;
-        if (u < 0) continue; p.mesh.visible = true;
-        if (u < 1) p.mesh.position.y = p.y + (1 - u * u) * 2.2;
-        else { p.mesh.position.y = p.y; const sq = clamp((u - 1) / .5, 0, 1); p.mesh.scale.y = 1 - .1 * Math.sin(sq * PI) * (1 - sq);
-          if (!p.landed) { p.landed = true; fxDust(this.x + rr(-.5, .5), this.y + p.y + .1, this.z + rr(-.5, .5), 3, .55, { speed: 1.2, a: .4 }); sfx('hammer', this.x, this.z, .7, rnd()); } }
-      }
+      StructureConstruction.update(this.scaf, this.pieces, bt, this.tEnd, this);
       this.em.on = damp(this.em.on, 0, 4, dt);
       if (bt >= this.tEnd) this.finish();
       return;

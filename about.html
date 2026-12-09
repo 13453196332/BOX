@@ -8,6 +8,9 @@
   <link rel="icon" href="./box-mark.png" type="image/png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="shared.css">
+  <script src="paper-nav.js" defer></script>
+  <link rel="stylesheet" href="experience.css">
+  <script src="experience.js" defer></script>
   <style>
     /* ===== 关于页专属样式 ===== */
     .about-page {
@@ -653,33 +656,36 @@
   <!-- ====== 主内容 ====== -->
   <main class="about-page">
 
-    <!-- 首部 -->
-    <section class="about-hero fade-in-up">
-      <img class="avatar" src="./box-mark.png" width="96" height="96" alt="">
-      <h1>王豪杰 <span class="gradient-text">纸盒人</span></h1>
-      <p class="title-line">前端开发工程师 · AI 工具探索者 · 独立开发者</p>
-      <div class="quick-info">
-        <span class="quick-info-item"><i class="fas fa-map-pin"></i> 中国</span>
-        <span class="quick-info-item"><i class="fas fa-envelope"></i> whj1008611@gmail.com</span>
-        <span class="quick-info-item"><i class="fas fa-code-branch"></i> 5+ 年经验</span>
-      </div>
-      <div class="export-btn-wrap">
-        <button onclick="exportPDF()" class="btn btn-ghost">
-          <i class="fas fa-file-pdf"></i> 导出简历 PDF
-        </button>
-      </div>
-    </section>
-
     <div class="about-container">
-
-      <!-- ===== 技能矩阵 ===== -->
-      <section class="section-block fade-in-up delay-100">
-        <div class="section-header">
-          <div class="sh-icon"><i class="fas fa-microchip"></i></div>
-          <h2>技能矩阵</h2>
-          <div class="sh-line"></div>
-        </div>
-        <div class="skills-grid">
+      <section class="career-cabinet" aria-labelledby="cabinet-title">
+        <header class="cabinet-rail">
+          <h1 id="cabinet-title">个人档案柜</h1>
+          <div class="cabinet-actions">
+            <button type="button" onclick="exportPDF()" class="btn btn-ghost"><i class="fas fa-file-pdf" aria-hidden="true"></i> 导出简历 PDF</button>
+            <button type="button" class="archive-exit btn btn-ghost">返回小镇</button>
+          </div>
+        </header>
+        <details id="bio" class="career-drawer" data-index="00">
+          <summary class="drawer-front"><span class="drawer-tab"><span aria-hidden="true">00</span> 个人资料</span><span class="drawer-pull" aria-hidden="true"></span></summary>
+          <section class="drawer-folder" aria-labelledby="drawer-title-bio">
+            <h3 id="drawer-title-bio">个人资料</h3>
+            <div class="archive-bio">
+              <img src="./box-mark.png" width="64" height="64" alt="">
+              <div><h4>王豪杰 <span>纸盒人</span></h4><p>前端开发工程师 · AI 工具探索者 · 独立开发者</p></div>
+            </div>
+            <p>我在工作中开发医疗和供应链系统，业余做浏览器工具和小游戏。</p>
+            <dl class="archive-bio-meta">
+              <div><dt>所在地</dt><dd>中国</dd></div>
+              <div><dt>邮箱</dt><dd><a href="mailto:whj1008611@gmail.com">whj1008611@gmail.com</a></dd></div>
+              <div><dt>工作经验</dt><dd>5+ 年经验</dd></div>
+            </dl>
+          </section>
+        </details>
+        <details id="skills" class="career-drawer" data-index="01">
+          <summary class="drawer-front"><span class="drawer-tab"><span aria-hidden="true">01</span> 技能矩阵</span><span class="drawer-pull" aria-hidden="true"></span></summary>
+          <section class="drawer-folder" aria-labelledby="drawer-title-skills">
+            <h3 id="drawer-title-skills">技能矩阵</h3>
+            <div class="skills-grid">
           <div class="skill-item">
             <div class="skill-info">
               <span class="skill-name">HTML5 / CSS3</span>
@@ -768,60 +774,45 @@
           <span class="tag">工具链集成</span>
           <span class="tag">Cursor / Windsurf</span>
         </div>
-      </section>
-
-      <!-- ===== 工作经历 ===== -->
-      <section class="section-block fade-in-up delay-200">
-        <div class="section-header">
-          <div class="sh-icon"><i class="fas fa-briefcase"></i></div>
-          <h2>工作经历</h2>
-          <div class="sh-line"></div>
+          </section>
+        </details>
+        <details id="experience" class="career-drawer" data-index="02">
+          <summary class="drawer-front"><span class="drawer-tab"><span aria-hidden="true">02</span> 工作经历</span><span class="drawer-pull" aria-hidden="true"></span></summary>
+          <section class="drawer-folder" aria-labelledby="drawer-title-experience">
+            <h3 id="drawer-title-experience">工作经历</h3>
+            <div class="experience-files">
+          <details class="experience-file" open>
+            <summary>
+              <span class="file-date">2023.05 – 至今</span>
+              <span class="file-company">云流科技有限公司</span>
+              <span class="file-role">前端开发工程师</span>
+            </summary>
+            <div class="file-sheet">
+              <ul aria-label="工作内容">
+                <li>Vue 技术栈</li><li>ElementUI</li><li>跨平台开发</li><li>兼容性测试</li>
+              </ul>
+            </div>
+          </details>
+          <details class="experience-file">
+            <summary>
+              <span class="file-date">2021.08 – 2023.02</span>
+              <span class="file-company">华一科技有限公司</span>
+              <span class="file-role">前端开发工程师</span>
+            </summary>
+            <div class="file-sheet">
+              <ul aria-label="工作内容">
+                <li>Vue / jQuery</li><li>微信小程序</li><li>PC + 移动端</li><li>性能优化</li><li>UI 还原</li><li>接口联调</li>
+              </ul>
+            </div>
+          </details>
         </div>
-        <div class="timeline">
-          <div class="timeline-item glass-card" style="padding:20px 20px 20px 28px;">
-            <div class="tl-header">
-              <div>
-                <div class="tl-company">云流科技有限公司</div>
-                <div class="tl-role">前端开发工程师</div>
-              </div>
-              <span class="tl-date">2023.05 — 至今</span>
-            </div>
-            <div class="tl-duties">
-              <span class="tag">Vue 技术栈</span>
-              <span class="tag">ElementUI</span>
-              <span class="tag">跨平台开发</span>
-              <span class="tag">兼容性测试</span>
-            </div>
-          </div>
-
-          <div class="timeline-item glass-card" style="padding:20px 20px 20px 28px;">
-            <div class="tl-header">
-              <div>
-                <div class="tl-company">华一科技有限公司</div>
-                <div class="tl-role">前端开发工程师</div>
-              </div>
-              <span class="tl-date">2021.08 — 2023.02</span>
-            </div>
-            <div class="tl-duties">
-              <span class="tag">Vue / jQuery</span>
-              <span class="tag">微信小程序</span>
-              <span class="tag">PC + 移动端</span>
-              <span class="tag">性能优化</span>
-              <span class="tag">UI 还原</span>
-              <span class="tag">接口联调</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===== 项目经历 ===== -->
-      <section class="section-block fade-in-up delay-300">
-        <div class="section-header">
-          <div class="sh-icon"><i class="fas fa-code"></i></div>
-          <h2>项目经历</h2>
-          <div class="sh-line"></div>
-        </div>
-        <div class="project-grid">
+          </section>
+        </details>
+        <details id="projects" class="career-drawer" data-index="03">
+          <summary class="drawer-front"><span class="drawer-tab"><span aria-hidden="true">03</span> 项目经历</span><span class="drawer-pull" aria-hidden="true"></span></summary>
+          <section class="drawer-folder" aria-labelledby="drawer-title-projects">
+            <h3 id="drawer-title-projects">项目经历</h3>
+            <div class="project-grid">
 
           <div class="project-card glass-card">
             <div class="pc-header">
@@ -916,23 +907,30 @@
           </div>
 
         </div>
-      </section>
-
-      <!-- ===== 自我评价 ===== -->
-      <section class="section-block fade-in-up delay-400">
-        <div class="section-header">
-          <div class="sh-icon"><i class="fas fa-star"></i></div>
-          <h2>自我评价</h2>
-          <div class="sh-line"></div>
-        </div>
-        <div class="eval-grid">
+          </section>
+        </details>
+        <details id="profile" class="career-drawer" data-index="04">
+          <summary class="drawer-front"><span class="drawer-tab"><span aria-hidden="true">04</span> 自我评价</span><span class="drawer-pull" aria-hidden="true"></span></summary>
+          <section class="drawer-folder" aria-labelledby="drawer-title-profile">
+            <h3 id="drawer-title-profile">自我评价</h3>
+            <div class="eval-grid">
           <div class="eval-item"><i class="fas fa-layer-group"></i><span>扎实的计算机基础，深入理解前端技术栈</span></div>
           <div class="eval-item"><i class="fas fa-pencil-ruler"></i><span>模块化编程，UI 还原度高，注重交互体验</span></div>
           <div class="eval-item"><i class="fas fa-users"></i><span>良好的团队协作与沟通能力</span></div>
           <div class="eval-item"><i class="fas fa-shield-alt"></i><span>认真负责，抗压能力强</span></div>
         </div>
+          </section>
+        </details>
+        <dialog class="archive-dialog">
+          <div class="archive-spread">
+            <button class="archive-close" type="button" aria-label="关闭文件夹" title="关闭文件夹" autofocus>×</button>
+            <div class="archive-pages"></div>
+            <div class="archive-cover" aria-hidden="true"><span></span></div>
+          </div>
+          <div class="archive-flight archive-cover" aria-hidden="true"><span></span></div>
+          <div class="archive-hand" aria-hidden="true"></div>
+        </dialog>
       </section>
-
     </div>
   </main>
 
@@ -1015,6 +1013,7 @@
 
   </script>
   <script src="theme.js"></script>
+  <script src="paper-motion.js" defer></script>
   <script>
 // ═══════════════════════════════════════════════
 // 与后台管理系统联动 — 从 API 动态加载数据
@@ -1061,22 +1060,27 @@
   fetch(API + '/work-experiences')
     .then(function(r) { return r.json(); })
     .then(function(arr) {
-      if (!arr || !arr.length) return;
-      var tl = document.querySelector('.timeline');
-      if (!tl) return;
-      tl.innerHTML = '';
-      arr.forEach(function(w) {
-        var item = document.createElement('div');
-        item.className = 'timeline-item glass-card';
-        item.style.cssText = 'padding:20px 20px 20px 28px;';
-        var dateStr = w.start_date + ' — ' + (w.end_date || '至今');
-        var dutiesHtml = '';
-        (w.duties || []).forEach(function(d) {
-          dutiesHtml += '<span class="tag">' + escHtml(d) + '</span>';
+      if (!Array.isArray(arr) || !arr.length) return;
+      var files = document.querySelector('.experience-files');
+      if (!files || files.contains(document.activeElement) || files.dataset.interacted) return;
+      var template = files.firstElementChild;
+      var entries = arr.filter(function(w) { return w && w.company; }).map(function(w, index) {
+        var file = template.cloneNode(true);
+        file.open = index === 0;
+        file.querySelector('.file-date').textContent = (w.start_date || '') + ' – ' + (w.end_date || '至今');
+        file.querySelector('.file-company').textContent = w.company;
+        file.querySelector('.file-role').textContent = w.role || '';
+        var list = file.querySelector('ul');
+        list.replaceChildren();
+        (Array.isArray(w.duties) ? w.duties : []).forEach(function(duty) {
+          var item = document.createElement('li');
+          item.textContent = duty;
+          list.appendChild(item);
         });
-        item.innerHTML = '<div class="tl-header"><div><div class="tl-company">' + escHtml(w.company) + '</div><div class="tl-role">' + escHtml(w.role) + '</div></div><span class="tl-date">' + dateStr + '</span></div><div class="tl-duties">' + dutiesHtml + '</div>';
-        tl.appendChild(item);
+        file.querySelector('.file-sheet').hidden = !list.childElementCount;
+        return file;
       });
+      if (entries.length) files.replaceChildren(...entries);
     })
     .catch(function() { /* 保持已有经历 */ });
 

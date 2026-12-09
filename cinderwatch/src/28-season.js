@@ -64,11 +64,11 @@ function seasonHex(a, b, t) { return _seasonColor.set(a).lerp(_seasonTarget.set(
 
 function seasonalWeather(b, s, season) {
   const [nA, velA, swayA, sizeA, colA, alA, yA] = s.weather;
-  const mountainRain = b.battlefield === 'yaoshan' && season !== 'winter';
+  const mountainRain = !b.noRain && b.battlefield === 'yaoshan' && season !== 'winter';
   const accent = mountainRain ? WEATHER_PROFILES.rain.a
     : b.battlefield === 'huolu' && season !== 'winter' ? WEATHER_PROFILES.wind.b : s.accent;
   const [nB, velB, swayB, sizeB, colB, alB, yB] = accent;
-  const density = mountainRain ? .22 : b.battlefield === 'huolu' ? .70 : 1;
+  const density = b.noRain && season === 'spring' ? 0 : mountainRain ? .22 : b.battlefield === 'huolu' ? .70 : 1;
   return { n: [nA * density, nB * (mountainRain ? .84 : 1)], velA, swayA, sizeA, colA, alA, yA,
     velB, swayB, sizeB, colB, alB, yB, amb: mixC(b.wx.amb, s.atmosphere, .46) };
 }

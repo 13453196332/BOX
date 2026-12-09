@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>实用工具 — 纸盒人</title>
+  <link rel="icon" href="box-mark.png" type="image/png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="shared.css">
+  <script src="paper-nav.js" defer></script>
+  <style>
+    .tools-section {
+      padding: clamp(44px, 7vw, 82px) clamp(16px, 4vw, 24px);
+    }
+
+    .section-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 4vw, 2.5rem);
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .section-desc {
+      color: var(--text-secondary);
+      max-width: 520px;
+      margin: 0 auto 48px;
+      font-size: 1.05rem;
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
+      gap: 24px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .tool-card {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .tool-card .card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 16px;
+      background: rgba(0, 212, 255, 0.1);
+      color: var(--primary);
+      transition: all var(--transition-base);
+    }
+
+    .tool-card:hover .card-icon {
+      background: var(--gradient-primary);
+      color: #fff;
+      box-shadow: 0 0 24px rgba(0, 212, 255, 0.3);
+    }
+
+    .tool-card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .tool-card p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      flex: 1;
+    }
+
+    .tool-card .card-arrow {
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: gap var(--transition-fast);
+    }
+
+    .tool-card:hover .card-arrow {
+      gap: 10px;
+    }
+
+    .collection-page {max-width:1168px;margin:auto;padding:24px 16px 62px;}
+    .collection-page .works-section {padding-inline:0;}
+    .collection-page .tools-section {padding-block:24px;}
+    .section-title {font-size:clamp(1.9rem,5vw,2.6rem);}
+    @media(max-width:760px){.works-grid{grid-template-columns:minmax(0,1fr)}}
+  </style>
+</head>
+<body>
+  <main class="collection-page">
+    <section id="tools" class="tools-section" aria-labelledby="tools-title">
+      <div class="text-center">
+        <h1 class="section-title" id="tools-title">实用工具</h1>
+        <p class="section-desc">一些我为自己和朋友们做的小工具，希望能帮到你。</p>
+      </div>
+      <div class="tools-grid">
+        <a href="parse.html" class="tool-card glass-card paper-tool">
+          <div class="card-icon"><i class="fas fa-barcode"></i></div>
+          <h3>编码解析器</h3>
+          <p>解析 MA 编码、AHM 编码和 GS1 编码，快速获取产品标识与批次信息。</p>
+          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
+        </a>
+        <a href="Excel.html" class="tool-card glass-card paper-tool">
+          <div class="card-icon"><i class="fas fa-file-excel"></i></div>
+          <h3>Excel 数据合并</h3>
+          <p>将源文件数据按列映射合并到目标文件，快速生成新 Excel 报表。</p>
+          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
+        </a>
+        <a href="FortuneTeller.html" class="tool-card glass-card paper-tool">
+          <div class="card-icon"><i class="fas fa-utensils"></i></div>
+          <h3>今天吃什么</h3>
+          <p>选择困难症的救星！随机推荐美食，告别「今天吃啥」的世纪难题。</p>
+          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
+        </a>
+        <a href="perler.html" class="tool-card glass-card paper-tool">
+          <div class="card-icon"><i class="fas fa-puzzle-piece"></i></div>
+          <h3>拼豆图纸生成器</h3>
+          <p>上传图片一键转为马赛克拼豆图案，支持自定义块大小和 Perler 24 色盘匹配。</p>
+          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+  <footer class="site-footer"><p>© <span id="cyear"></span> 纸盒人</p></footer>
+  <script src="theme.js"></script>
+  <script src="paper-motion.js" defer></script>
+  <script>
+(() => {
+const API = 'https://zhirbox-admin-node-production.up.railway.app/api/public';
+  // ── 工具卡片 ──
+  fetch(API + '/tools')
+    .then(function(r) { return r.json(); })
+    .then(function(arr) {
+      if (!Array.isArray(arr) || !arr.length) return;
+      var grid = document.querySelector('.tools-grid');
+      var workPaths = new Set([new URL('cinderwatch/', document.baseURI).pathname]);
+      var cards = document.createDocumentFragment();
+      var iconMap = {
+        barcode:'fa-barcode', 'file-excel':'fa-file-excel', utensils:'fa-utensils',
+        globe:'fa-globe', code:'fa-code', link:'fa-link',
+        robot:'fa-robot', brain:'fa-brain', 'paint-brush':'fa-paint-brush',
+        'mobile-alt':'fa-mobile-alt', cube:'fa-cube', bolt:'fa-bolt',
+        tools:'fa-tools', 'chart-bar':'fa-chart-bar', truck:'fa-truck',
+        gavel:'fa-gavel', user:'fa-user', envelope:'fa-envelope',
+        steam:'fa-steam', github:'fa-github', star:'fa-star'
+      };
+      arr.forEach(function(t) {
+        if (!t || typeof t.title !== 'string' || !t.title.trim() || typeof t.url !== 'string' || !t.url.trim()) return;
+        var url;
+        try { url = new URL(t.url, document.baseURI); } catch (e) { return; }
+        if (!['http:', 'https:'].includes(url.protocol) && !(location.protocol === 'file:' && url.protocol === 'file:')) return;
+        var path = url.pathname.replace(/\/index\.html$/, '/');
+        if (url.origin === location.origin && workPaths.has(path)) return;
+        var ic = Object.hasOwn(iconMap, t.icon) ? iconMap[t.icon] : 'fa-link';
+        var c = document.createElement('a');
+        c.href = url.href;
+        c.className = 'tool-card glass-card paper-tool';
+        c.innerHTML = '<div class="card-icon"><i class="fas ' + ic + '"></i></div>'
+          + '<h3>' + escHtml(t.title) + '</h3>'
+          + '<p>' + escHtml(t.description || '') + '</p>'
+          + '<span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>';
+        cards.appendChild(c);
+      });
+      if (cards.childElementCount) grid.replaceChildren(cards);
+    })
+    .catch(function() { /* 保持已有卡片 */ });
+
+  function escHtml(s) {
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+})();
+  </script>
+</body>
+</html>

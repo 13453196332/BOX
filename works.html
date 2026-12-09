@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>代表作品 — 纸盒人</title>
+  <link rel="icon" href="box-mark.png" type="image/png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="shared.css">
+  <script src="paper-nav.js" defer></script>
+  <style>
+    .hero-feature {
+      padding: clamp(10px, 2vw, 18px);
+      border: 1px solid #b89566;
+      border-radius: 4px 22px 4px 4px;
+      background: #f1ddba;
+      color: #312419;
+      box-shadow: 4px 4px 0 -1px #b89566, 8px 8px 0 -2px #886a4e, 0 20px 48px rgba(0, 0, 0, .24);
+    }
+
+    .paper-stage {
+      position: relative;
+      display: block;
+      padding-bottom: 9%;
+      overflow: hidden;
+      background: #725439;
+      box-shadow: inset 0 0 0 1px #563927;
+      isolation: isolate;
+      perspective: 680px;
+    }
+
+    .paper-stage img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .paper-backdrop {
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      filter: saturate(.82) sepia(.12);
+    }
+
+    .paper-stage .paper-cutout {
+      position: absolute;
+      inset: auto 0 0;
+      pointer-events: none;
+      transform-origin: center bottom;
+    }
+
+    /* The printed battlefield and the foreground fort share the stage, but have separate creases. */
+    .hero-feature { --scene-ink:#493121; --scene-accent:#8d402f; }
+    .hero-feature .paper-stage { padding-bottom:0; aspect-ratio:16/10; touch-action:pan-y; cursor:grab; }
+    .paper-stage[data-dragging] { cursor:grabbing; }
+    .paper-world { position:absolute; inset:-5%; transform-origin:center bottom; transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition:transform .38s ease-out; }
+    .paper-stage[data-dragging] .paper-world { transition:none; }
+    .paper-stage .paper-backdrop { width:100%; height:100%; object-fit:cover; filter:brightness(.88) saturate(.84); transition:filter .5s; }
+    .paper-stage .paper-cutout { inset:auto 0 -3%; transform:rotateX(0deg); transition:transform .55s cubic-bezier(.22,.82,.34,1.18),filter .5s; filter:drop-shadow(2px 3px 3px #261a16a0); }
+    .paper-stage[data-folded] .paper-cutout { transform:rotateX(-90deg); }
+    :root:not([data-theme='light']) .paper-stage .paper-backdrop { filter:brightness(.67) saturate(.62); }
+    :root:not([data-theme='light']) .paper-stage .paper-cutout { filter:brightness(.70) saturate(.86) drop-shadow(2px 3px 3px #171b2b); }
+    .hero-feature .paper-tools { display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+    .paper-tools button { min-height:38px; padding:3px 8px; border:1px solid #977a59; border-radius:3px; background:#f5e6cb; color:var(--scene-ink); font:inherit; font-size:.8rem; font-weight:650; cursor:pointer; }
+    .paper-tools button[aria-pressed=true] { background:var(--scene-accent); border-color:var(--scene-accent); color:#fff8eb; }
+    .paper-tools button:focus-visible { outline:2px solid var(--scene-accent); outline-offset:2px; }
+    .paper-tools .paper-fold { margin-inline-start:auto; width:38px; padding:0; font-size:1rem; }
+    #paper-visit { color:#703b2f; text-decoration:underline; text-underline-offset:3px; }
+    #cinderwatch-card[data-paper-selected] { border-color:var(--primary); }
+    @media (prefers-reduced-motion: reduce) {
+      .paper-world,.paper-stage .paper-cutout,.paper-stage .paper-backdrop { transition:none; }
+      .paper-world { transform:none; }
+    }
+
+    .hero-feature figcaption {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 3px 14px;
+      padding: 12px 2px 0;
+    }
+
+    .hero-feature figcaption span {
+      color: #654d36;
+      font-size: .84rem;
+    }
+
+    .works-section {
+      padding-block: 26px clamp(46px, 7vw, 80px);
+    }
+
+    .works-section, #tools, #contact {
+      scroll-margin-top: 76px;
+    }
+
+    .works-section .section-title {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .works-section .section-title::after {
+      content: '';
+      border-top: 1px dashed var(--border-glass);
+      flex: 1;
+    }
+
+    .works-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .work-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-content: start;
+      gap: 8px 16px;
+      padding: clamp(18px, 3vw, 27px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .work-card:hover, .work-card:focus-visible { border-color: var(--primary); }
+    .work-card .work-kind {
+      grid-row: span 3;
+      align-self: start;
+      padding: 2px 8px;
+      border: 1px solid var(--border-glass);
+      border-radius: 3px;
+      margin-top: .1em;
+      font-size: .78rem;
+      white-space: nowrap;
+    }
+    .work-card h3 { font-size: 1.16rem; }
+    .work-card p { color: var(--text-secondary); font-size: .92rem; line-height: 1.65; }
+    .work-card span { color: var(--primary); font-size: .88rem; font-weight: 650; }
+
+    .collection-page {max-width:1168px;margin:auto;padding:24px 16px 62px;}
+    .collection-page .works-section {padding-inline:0;}
+    .collection-page .tools-section {padding-block:24px;}
+    .section-title {font-size:clamp(1.9rem,5vw,2.6rem);}
+    @media(max-width:760px){.works-grid{grid-template-columns:minmax(0,1fr)}}
+  </style>
+</head>
+<body>
+  <main class="collection-page">
+    <section id="works" class="works-section" aria-labelledby="works-title">
+      <h1 class="section-title" id="works-title">代表作品</h1>
+      <div class="works-grid">
+      <figure class="hero-feature">
+        <div class="paper-stage" id="paper-stage">
+          <div class="paper-world" aria-hidden="true">
+            <img class="paper-backdrop" src="./cinderwatch/media/map-thumbnails/bagong.webp" width="448" height="224" fetchpriority="high" alt="" draggable="false">
+            <img class="paper-cutout" src="./paper-fort.webp" width="1200" height="410" alt="" draggable="false">
+          </div>
+        </div>
+        <div class="paper-tools" role="group" aria-label="战场预览">
+          <button type="button" data-battle="bagong" aria-pressed="true">八公山</button>
+          <button type="button" data-battle="yao-duel" aria-pressed="false">尧山</button>
+          <button type="button" data-battle="dunes" aria-pressed="false">获鹿</button>
+          <button type="button" class="paper-fold" id="paper-fold" aria-controls="paper-stage" aria-label="收起纸堡" title="收起纸堡" aria-pressed="false"><span aria-hidden="true">▾</span></button>
+        </div>
+        <figcaption><strong id="paper-map-name" aria-live="polite">八公山·下蔡</strong><a id="paper-visit" href="./cinderwatch/index.html#biome=bagong">进入战场 <span aria-hidden="true">↗</span></a></figcaption>
+      </figure>
+        <a id="cinderwatch-card" href="./cinderwatch/index.html" class="work-card">
+          <span class="work-kind">游戏</span>
+          <h3>余烬守望-绍宋</h3>
+          <p>在五张宋金战场布防。自动指挥会先行布阵，你可以随时接管。</p>
+          <span>开始游戏 <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+  <footer class="site-footer"><p>© <span id="cyear"></span> 纸盒人</p></footer>
+  <script src="theme.js"></script>
+  <script src="paper-motion.js" defer></script>
+  <script>
+    (() => {
+      const stage = document.getElementById('paper-stage');
+      const backdrop = stage.querySelector('.paper-backdrop');
+      const fold = document.getElementById('paper-fold');
+      const name = document.getElementById('paper-map-name');
+      const buttons = [...document.querySelectorAll('[data-battle]')];
+      const work = document.getElementById('cinderwatch-card');
+      const links = [document.getElementById('paper-visit'), work];
+      const maps = {
+        bagong: ['八公山·下蔡', '#8d402f'],
+        'yao-duel': ['尧山决战', '#425b60'],
+        dunes: ['获鹿决战', '#76502d'],
+      };
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let drag, turn, selection = 'bagong';
+      function select(key) {
+        const [title, ink] = maps[key];
+        name.textContent = title;
+        fold.closest('.hero-feature').style.setProperty('--scene-accent', ink);
+        const href = './cinderwatch/index.html#' + new URLSearchParams({biome:key});
+        for (const link of links) link.setAttribute('href', href);
+        work.toggleAttribute('data-paper-selected', key !== 'bagong');
+        for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.battle === key));
+        if (key === selection) return;
+        selection = key;
+        backdrop.src = './cinderwatch/media/map-thumbnails/' + key + '.webp';
+        turn?.cancel();
+        if (!reduced.matches && backdrop.animate) {
+          turn = backdrop.animate([
+            { transform:'perspective(880px) rotateX(-50deg)' },
+            { transform:'perspective(880px) rotateX(4deg)', offset:.72 },
+            { transform:'perspective(880px) rotateX(0deg)' },
+          ], { duration:470, easing:'cubic-bezier(.2,.7,.35,1)' });
+        }
+      }
+      for (const button of buttons) button.addEventListener('click', () => select(button.dataset.battle));
+      fold.addEventListener('click', () => {
+        const collapsed = stage.toggleAttribute('data-folded');
+        fold.setAttribute('aria-pressed', String(collapsed));
+        fold.title = collapsed ? '展开纸堡' : '收起纸堡';
+      });
+      stage.addEventListener('pointerdown', e => {
+        if (!e.isPrimary || e.button !== 0 || reduced.matches) return;
+        drag = {id:e.pointerId,x:e.clientX,y:e.clientY};
+        stage.setPointerCapture(e.pointerId);
+        stage.toggleAttribute('data-dragging', true);
+      });
+      stage.addEventListener('pointermove', e => {
+        if (drag?.id !== e.pointerId) return;
+        const tilt = n => `${Math.max(-17,Math.min(17,n*.22))}deg`;
+        stage.style.setProperty('--rx', tilt(drag.y - e.clientY));
+        stage.style.setProperty('--ry', tilt(e.clientX - drag.x));
+      });
+      stage.addEventListener('lostpointercapture', () => {
+        drag = undefined;
+        stage.removeAttribute('data-dragging');
+        stage.style.removeProperty('--rx');
+        stage.style.removeProperty('--ry');
+      });
+      select(selection);
+    })();
+  </script>
+</body>
+</html>

@@ -8,6 +8,8 @@
   <link rel="icon" href="./box-mark.png" type="image/png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="shared.css">
+  <script src="paper-nav.js" defer></script>
+  <link rel="stylesheet" href="tech-paper.css">
   <style>
     /* ===== 技术揭秘页专属样式 ===== */
     .tech-page {
@@ -243,7 +245,7 @@
     }
   </style>
 </head>
-<body>
+<body class="tech-book">
 
   <!-- 背景粒子层 -->
   <div class="bg-particles" aria-hidden="true"></div>
@@ -285,8 +287,8 @@
   <main class="tech-page">
 
     <!-- ===== Hero 头部 ===== -->
-    <section class="tech-hero fade-in-up">
-      <div class="hero-icon"><i class="fas fa-code-branch"></i></div>
+    <section class="tech-hero">
+      <div class="tech-cover-art" aria-hidden="true"><span></span><span></span><span></span></div>
       <h1>技术揭秘</h1>
       <p class="subtitle">这个网站是怎么做出来的？从页面设计到后端服务，一探究竟。</p>
       <div class="tech-tags">
@@ -300,18 +302,38 @@
       </div>
     </section>
 
-    <!-- ===== 内容区 ===== -->
-    <div class="tech-container" id="techSections">
-      <!-- 由 JS 动态渲染 -->
-      <div class="loading-state fade-in-up" id="loadingState">
-        <i class="fas fa-circle-notch fa-spin"></i>
-        <p>加载中...</p>
+    <section class="tech-deck tech-container" aria-label="技术卡片">
+      <div class="tech-deck-controls" hidden>
+        <button type="button" class="btn" data-deck-step="-1" aria-controls="tech-deck-stage">← 上一张</button>
+        <p class="tech-deck-count" role="status"></p>
+        <button type="button" class="btn" data-deck-step="1" aria-controls="tech-deck-stage">下一张 →</button>
+      </div>
+      <div class="tech-deck-stage" id="tech-deck-stage">
+    <div class="tech-container">
+      <div class="tech-section tech-leaf" id="visual">
+        <div class="tech-section-card glass-card-strong">
+          <div class="tech-section-header"><div class="ts-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></div><h2>画面怎么做</h2></div>
+          <div class="tech-content"><p>海岸用 Three.js 绘制。地面印着潮线和小路，树木由交叉的厚纸片拼起，屋顶由沿折痕合拢的纸板组成。镜头把清晰区域落在当前地标上，近处和远处略微虚化，像拍摄桌上的纸模型。</p></div>
+        </div>
+      </div>
+      <div class="tech-section tech-leaf" id="interaction">
+        <div class="tech-section-card glass-card-strong">
+          <div class="tech-section-header"><div class="ts-icon" aria-hidden="true"><i class="fas fa-hand-pointer"></i></div><h2>交互怎么接</h2></div>
+          <div class="tech-content"><p>点击场景时，首页把点击位置交给 3D 场景，由射线判断点中了哪个物体。场景回报地标或图纸编号，首页切换内容和地址片段，因此返回键也能沿原路退回。键盘和手机可以直接使用有文字的入口。</p></div>
+        </div>
+      </div>
+      <div class="tech-section tech-leaf" id="data">
+        <div class="tech-section-card glass-card-strong">
+          <div class="tech-section-header"><div class="ts-icon" aria-hidden="true"><i class="fas fa-server"></i></div><h2>数据怎么来</h2></div>
+          <div class="tech-content"><p>站点内容由 SQLite 保存，Vue 3 后台负责编辑，Express 提供公开接口。页面先显示内置内容，再加载接口提供的补充章节。编码解析、Excel 合并和拼豆图纸等工具则在浏览器中处理输入。</p></div>
+        </div>
       </div>
     </div>
+    <div class="tech-container" id="techSections"></div>
 
     <!-- ===== 架构概览（静态） ===== -->
-    <div class="tech-container fade-in-up delay-200">
-      <div class="tech-section">
+    <div class="tech-container">
+      <div class="tech-section tech-leaf" id="architecture">
         <div class="tech-section-card glass-card-strong">
           <div class="tech-section-header">
             <div class="ts-icon"><i class="fas fa-sitemap"></i></div>
@@ -324,21 +346,24 @@
             <p>本站采用<strong>前后端分离</strong>架构：前端纯静态页面部署于 <strong>BOX</strong> 目录，通过 <strong>RESTful API</strong> 与后端通信；后台管理系统基于 <strong>Vue 3</strong> 构建，构建产物由同一 Node.js 服务托管。</p>
           </div>
           <div class="arch-diagram">
-            <div class="arch-item"><i class="fas fa-globe"></i><span>前端页面</span></div>
-            <span class="arch-arrow"><i class="fas fa-arrow-right"></i></span>
-            <div class="arch-item"><i class="fas fa-cloud"></i><span>Public API</span></div>
-            <span class="arch-arrow"><i class="fas fa-arrow-right"></i></span>
-            <div class="arch-item"><i class="fas fa-database"></i><span>SQLite</span></div>
-            <span class="arch-arrow"><i class="fas fa-arrow-right"></i></span>
-            <div class="arch-item"><i class="fas fa-server"></i><span>Express</span></div>
-            <span class="arch-arrow"><i class="fas fa-arrow-right"></i></span>
-            <div class="arch-item"><i class="fas fa-shield-alt"></i><span>JWT Auth</span></div>
-            <span class="arch-arrow"><i class="fas fa-arrow-right"></i></span>
-            <div class="arch-item"><i class="fas fa-tachometer-alt"></i><span>管理后台</span></div>
+            <button type="button" class="arch-item" aria-controls="arch-detail" aria-pressed="true" data-detail="静态页面负责展示网站内容，浏览器工具可在本地处理输入。"><i class="fas fa-globe" aria-hidden="true"></i><span>前端页面</span></button>
+            <span class="arch-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+            <button type="button" class="arch-item" aria-controls="arch-detail" aria-pressed="false" data-detail="公开接口为首页、简历和技术页返回动态内容。"><i class="fas fa-cloud" aria-hidden="true"></i><span>Public API</span></button>
+            <span class="arch-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+            <button type="button" class="arch-item" aria-controls="arch-detail" aria-pressed="false" data-detail="SQLite 保存站点内容和后台管理所需的数据。"><i class="fas fa-database" aria-hidden="true"></i><span>SQLite</span></button>
+            <span class="arch-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+            <button type="button" class="arch-item" aria-controls="arch-detail" aria-pressed="false" data-detail="Express 提供 API 路由，也托管后台的构建产物。"><i class="fas fa-server" aria-hidden="true"></i><span>Express</span></button>
+            <span class="arch-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+            <button type="button" class="arch-item" aria-controls="arch-detail" aria-pressed="false" data-detail="后台请求使用 JWT 验证登录身份。"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>JWT Auth</span></button>
+            <span class="arch-arrow" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+            <button type="button" class="arch-item" aria-controls="arch-detail" aria-pressed="false" data-detail="Vue 3 管理后台用于维护站点内容。"><i class="fas fa-tachometer-alt" aria-hidden="true"></i><span>管理后台</span></button>
           </div>
+          <p id="arch-detail" role="status">静态页面负责展示网站内容，浏览器工具可在本地处理输入。</p>
         </div>
       </div>
     </div>
+      </div>
+    </section>
 
   </main>
 
@@ -402,6 +427,8 @@
     });
   </script>
   <script src="theme.js"></script>
+  <script src="paper-motion.js" defer></script>
+  <script src="tech-paper.js" defer></script>
   <script>
 // ═══════════════════════════════════════════════
 // 从 API 动态加载技术介绍章节
@@ -429,19 +456,12 @@
     .then(function(r) { return r.json(); })
     .then(function(arr) {
       var container = document.getElementById('techSections');
-      var loading = document.getElementById('loadingState');
-      if (loading) loading.style.display = 'none';
-
-      if (!arr || !arr.length) {
-        container.innerHTML = '<div class="empty-state fade-in-up"><i class="fas fa-info-circle"></i><p>暂无内容，敬请期待</p></div>';
-        return;
-      }
+      if (!Array.isArray(arr) || !arr.length) return;
 
       var html = '';
       arr.forEach(function(section, i) {
         var iconHtml = iconMap[section.section_key] || iconMap.default;
-        var delay = 'delay-' + ((i % 4) * 100);
-        html += '<div class="tech-section fade-in-up ' + delay + '">'
+        html += '<div class="tech-section tech-leaf">'
           + '<div class="tech-section-card glass-card-strong">'
           + '<div class="tech-section-header">'
           + '<div class="ts-icon">' + iconHtml + '</div>'
@@ -453,18 +473,8 @@
           + '</div></div>';
       });
       container.innerHTML = html;
-
-      // 为新插入的元素注册观察器
-      container.querySelectorAll('.fade-in-up').forEach(function(el) {
-        observer.observe(el);
-      });
     })
-    .catch(function(err) {
-      var container = document.getElementById('techSections');
-      var loading = document.getElementById('loadingState');
-      if (loading) loading.style.display = 'none';
-      container.innerHTML = '<div class="empty-state fade-in-up"><i class="fas fa-exclamation-triangle"></i><p>加载失败，请稍后再试</p></div>';
-    });
+    .catch(function() { /* Keep the built-in chapters available offline. */ });
 })();
   </script>
 </body>

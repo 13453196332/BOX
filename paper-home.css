@@ -1,0 +1,84 @@
+/* The coastal post uses brick-red folded stock, kraft edges and a cream writing sheet.
+   Upper-left light, teal night shadows, and a bottom hinge on the mailbox door. */
+.box-home {
+  --home-paper: #293e3c;
+  --home-ink: #f5e7c9;
+  --home-muted: #d2cfb9;
+  --home-edge: #768578;
+  --home-accent: #f5c497;
+  --home-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.21'/%3E%3C/svg%3E");
+  background: var(--home-grain), var(--home-paper);
+  color: var(--home-ink);
+}
+[data-theme='light'] .box-home {
+  --home-paper: #efead6;
+  --home-ink: #253e36;
+  --home-muted: #40584c;
+  --home-edge: #a69572;
+  --home-accent: #853e32;
+}
+.box-home .paper-colophon {
+  color: var(--home-ink);
+  background: var(--home-grain), var(--home-paper);
+  border: 0;
+  text-align: start;
+  min-height: calc(100svh - clamp(590px, 82svh, 790px));
+  padding: 12px max(18px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
+.box-home .paper-colophon::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7px;
+  opacity: .65;
+  background: var(--home-edge);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='7'%3E%3Cpath d='M0 3Q6 0 12 3T24 3 36 3 48 3' fill='none' stroke='black'/%3E%3C/svg%3E") repeat-x;
+}
+.box-home .harbor-hero { border-bottom: 2px solid var(--home-edge); }
+.postcard { min-width: 0; padding: 14px; color: #344337; border: 1px solid #a58b64; border-radius: 3px; box-shadow: inset 1px 1px #fff4d8, 3px 3px #887651, 6px 8px 16px #14262155; background: var(--home-grain), #eee1bd; transform-origin: left bottom; }
+#contact:not([hidden]) .postcard { animation: post-unfold .58s cubic-bezier(.2,.72,.3,1) both; }
+#contact .postcard-heading { justify-content: start; }
+#contact .postcard-heading button { margin-inline-start: auto; }
+#contact .postcard-actions .btn { width: auto; height: auto; min-height: 44px; white-space: nowrap; }
+#contact .postcard-actions a::after, #contact #post-mail::after { content: none; }
+#contact #post-mail { display: inline-block; min-height: 0; padding: 4px 0; border: 0; background: transparent; box-shadow: none; }
+@keyframes post-unfold { 0% { transform: perspective(780px) rotateY(-76deg) rotateX(-12deg); } 77% { transform: perspective(780px) rotateY(4deg); } 100% { transform: none; } }
+.postcard-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.postcard-stamp { padding: 2px 7px; border: 2px dotted #a87252; background: #d7ad88; color: #6a392c; transform: rotate(8deg); }
+#post-mail { color: #653b31; overflow-wrap: anywhere; text-underline-offset: 3px; }
+.postcard-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
+.box-home .postcard-actions .btn { min-height: 36px; padding: 5px 9px; font-size: .78rem; color: #344337; background: #f7ebcb; border-color: #a58b64; }
+.box-home .postcard-actions .btn-primary { color: #fff5dd; background: #813e32; }
+#post-status:not(:empty) { margin-top: 9px; font-size: .8rem; }
+.coast-colophon-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 22px;
+  max-width: 1088px;
+  margin-inline: auto;
+  padding: 12px clamp(0px, calc((1232px - 100vw)/2), 64px) 0 0;
+}
+.coast-signature { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.coast-imprint { flex: none; color: var(--home-accent); }
+.coast-credit { min-width: 0; }
+.box-home .paper-colophon p { margin: 0; color: var(--home-muted); overflow-wrap: anywhere; }
+.box-home .paper-colophon .coast-copyright { color: var(--home-ink); font-weight: 750; }
+.coast-heart { color: var(--home-accent); }
+.box-home .paper-colophon .btn { white-space: nowrap; min-height: 44px; justify-self: start; }
+.box-home :is(.paper-colophon .btn, #themeToggle) {
+  color: var(--home-ink);
+  background: var(--home-grain), var(--home-paper);
+  border-color: var(--home-edge);
+  box-shadow: inset 1px 1px #fff3cb33, 1px 2px var(--home-edge);
+}
+.box-home :is(.paper-colophon .btn, #themeToggle):active {
+  box-shadow: inset 1px 2px #192c2955;
+}
+@media (max-width: 760px) {
+  .postcard { max-width: 430px; }
+}
+@media (max-width: 540px) {
+  .coast-colophon-inner { grid-template-columns: minmax(0, 1fr); padding-inline-end: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #contact:not([hidden]) .postcard { animation: none; } }

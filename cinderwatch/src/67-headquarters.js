@@ -157,7 +157,7 @@ function drawHeadquarters(B) {
     for (let i = 0; i < wings.length; i++) {
       const wing = wings[i], t = age - i * stagger;
       if (old || t >= .08) {
-        const drop = old ? 0 : 1 - sat((t - .08) / .34) ** 2;
+        const drop = old ? 0 : StructureConstruction.drop((t - .08) / .34);
         putHeadquartersPart(kit.foundation, wing, 1.35 * drop);
       }
       if (old && t < .44) {
@@ -172,7 +172,7 @@ function drawHeadquarters(B) {
         putHeadquartersPart(kit.body, wing, 0, scale);
       }
       if (t >= bodyEnd) {
-        const drop = 1 - sat((t - bodyEnd) / (roofEnd - bodyEnd)) ** 2;
+        const drop = StructureConstruction.drop((t - bodyEnd) / (roofEnd - bodyEnd));
         putHeadquartersPart(kit.roof, wing, 2.2 * drop);
       }
       if (build && build.last < bodyEnd + i * stagger && t >= bodyEnd) {

@@ -54,26 +54,7 @@
 
     const btn = document.createElement('button');
     btn.id = 'themeToggle';
-    btn.style.cssText = [
-      'position:fixed',
-      'bottom:24px',
-      'right:24px',
-      'z-index:999',
-      'width:44px',
-      'height:44px',
-      'border-radius:50%',
-      'border:1px solid var(--border-glass)',
-      'background:var(--bg-glass-strong)',
-      'backdrop-filter:blur(12px)',
-      '-webkit-backdrop-filter:blur(12px)',
-      'color:var(--text-secondary)',
-      'font-size:1.15rem',
-      'cursor:pointer',
-      'display:flex',
-      'align-items:center',
-      'justify-content:center',
-      'box-shadow:0 4px 16px rgba(0,0,0,0.15),0 0 10px rgba(0,212,255,0.05)'
-    ].join(';');
+    btn.type = 'button';
 
     btn.addEventListener('click', toggleTheme);
 

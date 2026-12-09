@@ -36,47 +36,15 @@ function pickHeadquarters(x, y, touch) {
 const heroButtons = {};
 const heroKeys = { '5': 'yue', '6': 'li', '7': 'zhang', '0': 'custom' };
 
-function heroPixelLabel(className) {
-  const canvas = document.createElement('canvas');
-  canvas.className = `hero-pixel ${className}`;
-  canvas.setAttribute('aria-hidden', 'true');
-  return canvas;
-}
-
-function drawHeroLabel(canvas, label, color) {
-  const key = `${label}/${color}`;
-  if (canvas.dataset.label === key) return;
-  canvas.dataset.label = key;
-  const scale = 2;
-  canvas.width = PX.measure(label) * scale;
-  canvas.height = PX.LINE * scale;
-  PX.text(canvas.getContext('2d'), label, 0, 0, scale, color);
-  canvas.style.setProperty('--glyph-width', `${PX.measure(label) / PX.LINE}em`);
-}
-
 for (const [key, id] of Object.entries(heroKeys)) {
   const info = HERO_INFO[id] || CUSTOM_HERO_DEFAULT;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.dataset.hero = id;
-  button.title = `${key} · ${info.flag || info.skill}`;
-  button.style.setProperty('--hero-color', HERO_PORTRAIT_COLORS[id].crest);
-  const labels = document.createElement('span');
-  labels.className = 'hero-card-labels';
-  const makeLabel = className => {
-    if (id !== 'custom') return heroPixelLabel(className);
-    const span = document.createElement('span');
-    span.className = 'hero-custom-text';
-    return span;
-  };
-  const name = makeLabel('hero-name');
-  const skill = makeLabel('hero-skill');
-  const state = heroPixelLabel('hero-state');
-  labels.append(name, skill, state);
-  button.append(makeHeroPortrait(id), labels);
-  button.addEventListener('click', () => HERO.recruited.has(id) ? useHero(id) : recruitHero(id));
-  heroPanel.append(button);
-  heroButtons[id] = { button, name, skill, state };
+  const { slot, button, fields: [name, skill, state] } = HeroCard.create(id, {
+    title: `${key} · ${info.flag || info.skill}`,
+    action: () => HERO.recruited.has(id) ? useHero(id) : recruitHero(id),
+    labels: id === 'custom' ? ['hero-custom-text', 'hero-custom-text', 'hero-state'] : ['hero-name', 'hero-skill', 'hero-state'],
+  });
+  heroPanel.append(slot);
+  heroButtons[id] = { button, name, skill, state, slot };
 }
 const heroPostKeys = { '8': 'li', '9': 'yue', j: 'zhang', k: 'custom' };
 const heroPostLabels = { li: '彦仙调防', yue: '岳飞调防', zhang: '张荣调防', custom: '调防' };
@@ -89,10 +57,10 @@ for (const [key, id] of Object.entries(heroPostKeys)) {
   button.hidden = true;
   button.setAttribute('aria-label', `${name}调防`);
   button.title = `${name}调防 · ${key.toUpperCase()}`;
-  const label = heroPixelLabel('hero-name');
+  const label = HeroCard.pixelLabel('hero-name');
   button.append(label);
   button.addEventListener('click', () => selectHero(id));
-  heroPanel.append(button);
+  heroButtons[id].slot.append(button);
   heroPostButtons[id] = { button, label };
 }
 
@@ -137,7 +105,7 @@ function pickHero(x, y, touch) {
 function updateHeroPanel() {
   const playing = G.B && G.phase === 'play';
   const vacancy = HERO.recruited.size < HERO.level;
-  heroPanel.hidden = !playing || (!vacancy && HERO.recruited.size === 0);
+  heroPanel.hidden = !!G.B?.bio.duel || !playing || (!vacancy && HERO.recruited.size === 0);
   const selected = selectedHero();
   const message = playing && (HERO.aim || G.t < HERO.noteUntil) ? HERO.note : selected ? `已选中${HERO_INFO[selected.id].name}` : '';
   if (heroStatus.textContent !== message) heroStatus.textContent = message;
@@ -145,11 +113,11 @@ function updateHeroPanel() {
   heroDeselect.hidden = !selected;
   heroFeedback.hidden = heroStatus.hidden && heroDeselect.hidden;
   if (heroPanel.hidden) return;
-  for (const [id, { button, name, skill, state }] of Object.entries(heroButtons)) {
+  for (const [id, { button, name, skill, state, slot }] of Object.entries(heroButtons)) {
     const unit = HERO.units[id];
     const info = HERO_INFO[id];
     const recruited = HERO.recruited.has(id);
-    button.hidden = !unit || (!recruited && !vacancy);
+    slot.hidden = button.hidden = !unit || (!recruited && !vacancy);
     if (button.hidden) continue;
     const aiming = HERO.aim === id;
     button.disabled = recruited ? !heroAvailable(unit) : G.paused;
@@ -173,10 +141,10 @@ function updateHeroPanel() {
       if (name.textContent !== info.name) name.textContent = info.name;
       if (skill.textContent !== info.skill) skill.textContent = info.skill;
     } else {
-      drawHeroLabel(name, info.name, '#ffdfaa');
-      drawHeroLabel(skill, info.skill, '#d7c9b1');
+      HeroCard.drawLabel(name, info.name, '#ffdfaa');
+      HeroCard.drawLabel(skill, info.skill, '#d7c9b1');
     }
-    drawHeroLabel(state, label, color);
+    HeroCard.drawLabel(state, label, color);
     const accessibleLabel = `${info.name} · ${info.skill} · ${label}`;
     if (button.getAttribute('aria-label') !== accessibleLabel) button.setAttribute('aria-label', accessibleLabel);
   }
@@ -185,7 +153,7 @@ function updateHeroPanel() {
     if (button.hidden) continue;
     button.disabled = HERO.units[id].retreat;
     button.setAttribute('aria-pressed', String(selectedHero()?.id === id));
-    drawHeroLabel(label, heroPostLabels[id], '#ffdfaa');
+    HeroCard.drawLabel(label, heroPostLabels[id], '#ffdfaa');
   }
 }
 

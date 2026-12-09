@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="折岬纸艺工作室：从一本书、一座灯塔，到一整片可以展开的海岸。以纸张、插画与折叠结构制作立体场景。">
+<meta name="theme-color" content="#f3ead5">
+<title>折岬纸艺工作室 · FOLDCAPE STUDIO</title>
+<!--
+  BRIEF / SUBJECT: an editorial coastal field guide; vermilion lighthouse at centre-right, cut-paper cliffs and working harbour.
+  STOCK / PALETTE: matte cream #f3ead5, pale #f8f0df, sea #a7c5be / #638f87, ink #244944 / #193b37,
+  vermilion #ae4538, mustard #c59a54, kelp #697a59, blue haze #a4b7ba, teal shadows #32554e. Page tooth under 6%.
+  LIGHT / LENS: plates imply 50° elevation, upper-left light, 0.3 frontal fill and teal shadow; hero macro lens owned by scene.
+  FORMAT / GROUND / LAYOUT: responsive local webpage, 16:9 editorial plates; ink-on-card chart, harbour channel and headland,
+  hero full bleed; text at left on wide viewports, top on narrow; 3 plates on desktop, 1 on phones.
+  MOTION / LIFE / TYPES: scene owns spring and coastal life; page stays still, with native disclosures and cut-layer SVG plates.
+  SOUND / BANNED: silent page; no gradients except text scrim, no external assets or real contact actions.
+  QA: first viewport leaves the archive visible; verify 1440×900 and 390×844 in the assembled demo, plus slow and failed scene.
+-->
+<style>
+:root {
+  color-scheme: light;
+  --ink: #244944;
+  --deep: #193b37;
+  --sand: #f3ead5;
+  --cream: #f8f0df;
+  --sea: #a7c5be;
+  --red: #ae4538;
+  --stamp: #923a30;
+  --rule: #24494442;
+  --edge: #c9bda1;
+  --gutter: clamp(1.25rem, 5.2vw, 6rem);
+  --serif: 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun, Georgia, serif;
+  --latin: Georgia, 'Times New Roman', serif;
+  --tooth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.77 .55' numOctaves='3' seed='12' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .23 0 0 0 0 .13 .25 0 0 0 -.09'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  scroll-behavior: smooth;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--tooth), var(--sand); color: var(--ink); font: 1rem/1.65 var(--serif); }
+body, h1, h2, h3, p, figure { margin: 0; }
+a { color: inherit; }
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px dashed currentColor; outline-offset: 4px; }
+[hidden] { display: none !important; }
+.wrap { width: min(100%, 96rem); margin-inline: auto; padding-inline: var(--gutter); }
+.kicker { font-family: var(--latin); font-size: .75rem; font-weight: 700; line-height: 1.3; }
+.plate-note { font-family: var(--latin); font-size: .8125rem; font-style: italic; }
+.skip { position: absolute; z-index: 9; inset: .5rem auto auto var(--gutter); transform: translateY(-200%); background: var(--cream); padding: .55rem .9rem; }
+.skip:focus { transform: none; }
+.masthead { background: var(--tooth), var(--sand); border-bottom: 1px solid var(--rule); }
+.mast-inner { min-height: 4.25rem; display: flex; align-items: center; gap: 1rem; justify-content: space-between; }
+.brand { display: inline-flex; align-items: center; gap: .7rem; text-decoration: none; min-height: 2.75rem; }
+.brand svg { width: 2.125rem; height: 2.125rem; flex: none; }
+.brand strong, .brand small { display: block; white-space: nowrap; }
+.brand strong { font-size: 1rem; line-height: 1.2; }
+.brand small { font: 700 .63rem/1.2 var(--latin); margin-top: .2rem; }
+nav { display: flex; align-items: center; gap: clamp(.45rem, 3vw, 2.5rem); }
+nav a { display: grid; place-items: center; min-height: 2.75rem; padding-inline: .22rem; font-weight: 700; font-size: .9rem; text-decoration: none; white-space: nowrap; }
+nav a:hover, .link:hover { text-decoration: underline; text-underline-offset: .3em; }
+nav a:last-child { color: var(--stamp); }
+.hero { position: relative; isolation: isolate; overflow: hidden; min-height: clamp(31rem, calc(100svh - 7.75rem), 56rem); display: grid; align-items: center; border-bottom: 1px solid var(--rule); background: var(--sea); }
+.hero-scene, .hero-scrim, .hero-poster, #cape-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-scene { z-index: -2; }
+.hero-poster { background: url('CAPE_POSTER_URL') 62% 50% / cover no-repeat, var(--tooth), #a7c5be; }
+#cape-scene { display: block; border: 0; background: transparent; }
+.hero[data-scene='error'] #cape-scene, .hero[data-scene='slow'] #cape-scene { visibility: hidden; }
+.hero-scrim { z-index: -1; pointer-events: none; background: linear-gradient(90deg, #f3ead5 0%, #f3ead5f7 16%, #f3ead5de 27%, #f3ead598 35%, #f3ead53b 45%, #f3ead500 58%); }
+.hero-text { position: relative; pointer-events: none; padding-block: 3rem 6rem; }
+.hero-text a { pointer-events: auto; }
+.hero-index { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; text-transform: uppercase; }
+.hero-index .code { border: 1px solid currentColor; color: var(--stamp); padding: .28rem .4rem .2rem; box-shadow: inset 0 0 0 1px #f3ead5; }
+.hero h1 { margin-top: .9rem; color: var(--deep); font-size: 5.35rem; font-weight: 700; line-height: 1.04; }
+.hero h1 span { display: block; }
+.hero-en { display: block; margin-top: .8rem; font: italic 1.15rem/1.1 var(--latin); }
+.hero-desc { margin-top: 1.2rem; max-width: 26ch; font-size: 1rem; font-weight: 600; line-height: 1.75; text-wrap: pretty; }
+.action { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; min-height: 2.75rem; padding: .55rem .85rem; border: 1px solid var(--deep); background: var(--tooth), var(--cream); color: var(--deep); font-weight: 700; font-size: .9rem; text-decoration: none; box-shadow: 1px 2px 0 var(--edge), 2px 3px 1px #193b3740; transition: transform .16s ease, box-shadow .16s ease; }
+.action svg { width: 1rem; height: 1rem; flex: none; }
+.action:not(:disabled):hover { transform: translateY(-2px); box-shadow: 1px 4px 0 var(--edge), 2px 6px 3px #193b3740; }
+.action:not(:disabled):active { transform: translateY(1px); box-shadow: 1px 1px 0 var(--edge); }
+.action:disabled { border-style: dashed; box-shadow: none; color: #4b5b55; }
+.primary { background: var(--tooth), var(--deep); color: var(--cream); }
+.primary:focus-visible { outline-color: var(--deep); }
+.hero-action { margin-top: 1.35rem; }
+.scene-caption { position: absolute; left: 0; right: 0; bottom: 1.35rem; display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; pointer-events: none; }
+.scene-caption > div { pointer-events: auto; }
+.scene-control { display: grid; justify-items: end; gap: .4rem; }
+.scene-tag, .scene-status { background: var(--tooth), var(--sand); border: 1px solid var(--rule); }
+.scene-tag { align-self: end; color: var(--deep); display: flex; align-items: center; gap: .55rem; padding: .45rem .65rem; font-size: .8rem; font-weight: 700; }
+.scene-tag span { color: var(--stamp); font: italic bold .8rem/1 var(--latin); }
+.scene-status { max-width: 17rem; padding: .26rem .55rem; text-align: right; font-size: .81rem; font-weight: 600; }
+.scene-status:empty { visibility: hidden; }
+#fold-toggle[aria-pressed='false'] .fold-icon { transform: scaleY(-1); }
+.section { padding-block: 3.4rem 5.5rem; scroll-margin-top: 1rem; }
+.section-line { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; color: var(--stamp); }
+.section-line::after { content: ''; flex: 1; min-width: 1.5rem; height: 1px; background: var(--rule); }
+.section-line span:last-child { font: .79rem/1.3 var(--latin); }
+.section h2 { font-size: 3rem; line-height: 1.14; }
+.section-head { display: flex; gap: 1rem 2rem; flex-wrap: wrap; align-items: end; justify-content: space-between; margin-block: 1rem 1.9rem; }
+.section-head p { max-width: 29em; }
+.works { padding-top: 1.05rem; }
+.works .section-head { margin-top: .65rem; }
+.works-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.7rem; align-items: start; }
+.specimen { min-width: 0; background: var(--tooth), #eae1c9; border: 1px solid var(--rule); padding: .55rem; box-shadow: 1px 2px 0 var(--edge), 3px 5px 0 #2449440e; }
+.specimen summary { list-style: none; cursor: pointer; }
+.specimen summary::-webkit-details-marker { display: none; }
+.plate { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; }
+.specimen-meta { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .78rem .45rem .65rem; }
+.specimen h3 { font-size: 1.42rem; line-height: 1.2; margin-top: .22rem; }
+.specimen .kicker { color: var(--stamp); }
+.detail-icon { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; align-self: center; border: 1px solid var(--rule); font: 1.3rem/1 var(--latin); }
+.specimen summary:hover .detail-icon, .specimen[open] .detail-icon { background: var(--ink); color: var(--cream); }
+.detail-icon::before { content: '+'; }
+.specimen[open] .detail-icon::before { content: '−'; }
+.specimen-copy { border-top: 1px dashed var(--rule); margin: .1rem .45rem .25rem; padding-top: .65rem; }
+.specimen-copy p { margin-bottom: .6rem; }
+.specimen-copy dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; margin: 0; font-size: .875rem; }
+.specimen-copy dt { font-weight: 700; }
+.specimen-copy dd { margin: 0; }
+.process { background: var(--tooth), #c5d6ca; border-block: 1px solid var(--rule); }
+.studio-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 2rem clamp(2rem, 7vw, 7rem); margin-top: 1.6rem; }
+.studio-intro p { margin-top: 1rem; max-width: 31em; }
+.studio-intro .plate-note { color: var(--deep); }
+.steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.steps li { border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: .85rem; padding: 1rem 0; }
+.steps strong { font-size: 1.05rem; }
+.steps .step-no { color: var(--stamp); font: italic bold 1.23rem/1.35 var(--latin); }
+.steps p { font-size: .94rem; }
+.contact { padding-bottom: 4.15rem; }
+.contact-grid { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1rem 2rem; margin-top: 1rem; }
+.contact p:not(.section-line) { margin-top: .75rem; max-width: 36em; }
+.contact-actions { min-width: min(100%, 13.5rem); display: grid; justify-items: start; }
+.copy-feedback { min-height: 1.55em; margin-top: .5rem; font-size: .85rem; }
+.brief-box { display: grid; gap: .3rem; margin-top: 1.5rem; font-weight: 700; }
+.brief-box textarea { resize: vertical; width: min(100%, 38rem); min-height: 12rem; padding: .75rem; border: 1px solid var(--rule); background: var(--tooth), var(--cream); font-weight: 400; }
+.footer { background: var(--tooth), var(--deep); color: var(--cream); }
+.footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; padding-block: 1.15rem; }
+.footer a { text-underline-offset: .22em; }
+.footer .kicker { color: #e3cf9e; }
+@media (max-width: 64rem) {
+  .hero h1 { font-size: 4.45rem; }
+  .works-grid { gap: 1.1rem; }
+}
+@media (max-width: 45rem) {
+  .mast-inner { min-height: 3.65rem; gap: .45rem; }
+  .brand { gap: .35rem; }
+  .brand svg { width: 1.55rem; height: 1.55rem; }
+  .brand strong { font-size: .77rem; }
+  .brand small { font-size: .52rem; }
+  nav a { font-size: .78rem; }
+  .hero { min-height: clamp(29rem, calc(100svh - 7.25rem), 48rem); align-items: start; }
+  .hero-text { padding-block: 1.4rem 6.25rem; }
+  .hero-scrim { background: linear-gradient(163deg, #f3ead5 0%, #f3ead5f2 18%, #f3ead5d9 27%, #f3ead58c 36%, #f3ead529 47%, #f3ead500 56%); }
+  .hero-poster { background-position: 67% 53%; }
+  .hero h1 { font-size: 3.05rem; margin-top: .55rem; }
+  .hero-en { margin-top: .55rem; font-size: .9rem; }
+  .hero-desc { font-size: .91rem; line-height: 1.55; margin-top: .75rem; max-width: 23ch; }
+  .hero-action { margin-top: .85rem; }
+  .scene-caption { bottom: .85rem; gap: .5rem; }
+  .scene-tag { gap: .35rem; padding: .3rem .4rem; font-size: .71rem; }
+  .scene-tag span { font-size: .69rem; }
+  .scene-status { font-size: .72rem; max-width: 12rem; }
+  .section { padding-block: 2.65rem 3.35rem; }
+  .works { padding-top: .85rem; }
+  .works-grid, .studio-grid, .contact-grid { grid-template-columns: 1fr; }
+  .section h2 { font-size: 2.15rem; }
+  .section-head { margin-block: .65rem 1.25rem; }
+}
+@media (max-width: 22rem) {
+  :root { --gutter: .85rem; }
+  .hero h1 { font-size: 2.7rem; }
+  nav { gap: .21rem; }
+}
+@media (max-height: 35rem) and (min-width: 45.01rem) {
+  .hero { min-height: 24rem; }
+  .hero h1 { font-size: 3.55rem; }
+  .hero-text { padding-block: 1.4rem 4.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+.scene-interaction,.scene-markers { position:absolute; inset:0; }
+.scene-interaction { cursor:grab; touch-action:pan-y; z-index:0; }
+.scene-interaction[data-dragging] { cursor:grabbing; }
+.scene-markers { pointer-events:none; z-index:0; }
+.scene-pin { position:absolute; transform:translate(-50%,-115%); pointer-events:auto; width:2.65rem; height:2.65rem; padding:0; border:0; color:#f7efdc; background:transparent; font:700 .73rem var(--latin); }
+.scene-pin::before { content:''; position:absolute; inset:.42rem; z-index:-1; transform:rotate(45deg); background:#244944; border:1px solid #e8dbb1; box-shadow:1px 1px 3px #163a38a8; }
+.scene-pin:hover::before,.scene-pin[aria-pressed=true]::before { background:#9a3e32; }
+.scene-toolbar { display:flex; justify-content:end; gap:.38rem; }
+.scene-toolbar .action { min-width:2.75rem; padding-inline:.62rem; }
+.scene-caption { z-index:1; }
+#cape-scene { pointer-events:none; }
+.hero:focus { outline:none; }
+.hero[data-focus]:not([data-focus='']) .scene-tag { border-left:3px solid var(--red); }
+.work-jump { margin-top:.75rem; }
+.specimen[data-current] { outline:2px solid var(--stamp); outline-offset:2px; }
+body[data-night] { --ink:#c9dfd8; --deep:#e1ece0; --sand:#263e47; --cream:#29454c; --edge:#152a32; --rule:#b0c8bf63; --stamp:#f4b99c; --red:#efab83; }
+body[data-night] .specimen { background:var(--tooth),#304a50; }
+body[data-night] .studio { background:var(--tooth),#2c4750; }
+body[data-night] .hero-scrim { background:linear-gradient(90deg,#263e47 0%,#263e47f7 16%,#263e47df 26%,#263e4780 37%,#263e4700 59%); }
+body[data-night] .hero-index .code { box-shadow:none; }
+body[data-night] .footer a { color:inherit; }
+body,.masthead,.studio,.specimen,.contact { transition:color .34s,background-color .34s; }
+@media(max-width:45rem){
+  .scene-toolbar .action { gap:.3rem; font-size:.78rem; padding-inline:.46rem; }
+  .scene-toolbar .action svg { width:.85rem; }
+  .scene-tag { max-width:9.25rem; }
+  body[data-night] .hero-scrim { background:linear-gradient(180deg,#263e47 0%,#263e47e3 17%,#263e475c 34%,#263e4700 58%); }
+}
+#scene-destination { width:8rem; min-height:2.35rem; border:1px solid var(--deep); background:var(--cream); color:var(--deep); font:700 .81rem var(--serif); padding-inline:.48rem; }
+@media(max-width:24rem){ .scene-toolbar{gap:.24rem;} .scene-toolbar .action{padding-inline:.34rem;} .scene-toolbar .action svg{display:none;} .scene-toolbar #scene-reset svg{display:block;} .scene-caption{gap:.25rem;} .scene-tag{font-size:.65rem;} }
+@media(prefers-reduced-motion:reduce){ body,.masthead,.studio,.specimen,.contact{transition:none;} }
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳至主要内容</a>
+<header class="masthead">
+  <div class="mast-inner wrap">
+    <a class="brand" href="#top" aria-label="折岬纸艺工作室，首页">
+      <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <path d="M2 2h32v32H2z" stroke="currentColor"/>
+        <path d="m4 27 11-17 7 10 4-5 6 12H4Z" fill="#244944"/>
+        <path d="m15 10 7 10-5 3-4-3Z" fill="#a7c5be"/>
+        <path d="M5 30h26M24 9h7m-3.5-3.5v7" stroke="#ae4538" stroke-width="1.5"/>
+      </svg>
+      <span><strong>折岬纸艺工作室</strong><small lang="en">FOLDCAPE STUDIO</small></span>
+    </a>
+    <nav aria-label="主要导航">
+      <a href="#works">作品</a>
+      <a href="#studio">工作室</a>
+      <a href="#contact">合作</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="hero" id="paper-scene" tabindex="-1" aria-labelledby="hero-title" data-scene="loading">
+    <div class="hero-scene">
+      <div class="hero-poster" aria-hidden="true"></div>
+      <iframe id="cape-scene" title="立体纸艺场景：折岬灯塔、悬崖与海港" tabindex="-1"></iframe>
+    </div>
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="scene-interaction" aria-hidden="true" hidden></div>
+    <div class="scene-markers" aria-label="场景地标">
+      <button class="scene-pin" type="button" data-pin="tower" aria-label="聚焦折岬灯塔" title="折岬灯塔" aria-pressed="false" hidden>01</button>
+      <button class="scene-pin" type="button" data-pin="pier" aria-label="聚焦潮汐码头" title="潮汐码头" aria-pressed="false" hidden>02</button>
+      <button class="scene-pin" type="button" data-pin="shore" aria-label="聚焦退潮海岸" title="退潮海岸" aria-pressed="false" hidden>03</button>
+    </div>
+    <div class="hero-text wrap">
+      <p class="hero-index kicker"><span class="code">图版 01</span><span lang="en">COASTAL FIELD NOTES</span></p>
+      <h1 id="hero-title"><span>折岬</span><span>纸艺工作室</span></h1>
+      <p class="hero-en" lang="en">Foldcape Studio</p>
+      <p class="hero-desc">我们用插画、裁切和折页，把海岸的地形与日常做成立体纸景。</p>
+      <a class="action primary hero-action" href="#works">浏览作品 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 4v15m-5-5 5 5 5-5"/></svg></a>
+    </div>
+    <div class="scene-caption wrap">
+      <p class="scene-tag"><span aria-hidden="true" id="scene-figure">FIG.</span><strong id="scene-title" aria-live="polite">折岬全景</strong></p>
+      <div class="scene-control">
+        <p class="scene-status" id="scene-status" role="status"></p>
+        <noscript><p class="scene-status">未启用 JavaScript；仍可浏览作品图版。</p></noscript>
+        <select id="scene-destination" aria-label="选择纸景地标" disabled>
+          <option value="">折岬全景</option><option value="tower">折岬灯塔</option><option value="pier">潮汐码头</option><option value="shore">退潮后的图鉴</option>
+        </select>
+        <div class="scene-toolbar" role="group" aria-label="纸景控制">
+          <button class="action" id="scene-reset" type="button" title="回到全景" aria-label="回到全景" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3"/></svg></button>
+          <button class="action" id="scene-night" type="button" aria-label="夜景模式" aria-pressed="false" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg><span>夜景</span></button>
+        <button class="action" id="fold-toggle" type="button" aria-controls="cape-scene" aria-pressed="true" disabled>
+          <svg class="fold-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8.5 12 12l9-3.5v8L12 20l-9-3.5v-8ZM12 12v8M12 8V3m-3 3 3-3 3 3"/></svg>
+          <span>收合纸景</span>
+        </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section works" id="works" aria-labelledby="works-title">
+    <div class="wrap">
+      <p class="section-line kicker"><span>01 / 作品索引</span><span lang="en">SELECTED WORKS</span></p>
+      <div class="section-head">
+        <h2 id="works-title">纸上风物</h2>
+        <p>同一条虚构海岸的三份纸样：岛上的灯塔、港口的船，以及潮水退去后留下的纹理。</p>
+      </div>
+      <div class="works-grid">
+        <details class="specimen">
+          <summary>
+            <svg class="plate" viewBox="0 0 400 250" role="img" aria-labelledby="plate-1">
+              <title id="plate-1">朱红与米白相间的灯塔，立在层叠的青绿色纸崖上</title>
+              <defs>
+                <filter id="plate-shadow-a" x="-24%" y="-30%" width="155%" height="165%"><feDropShadow dx="3" dy="5" stdDeviation="2.2" flood-color="#23443d" flood-opacity=".42"/></filter>
+                <pattern id="plate-lines-a" width="23" height="21" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)"><path d="M3 17h9m4 0h2" stroke="#e3eee0" opacity=".4" fill="none"/></pattern>
+              </defs>
+              <path fill="#7fa9a0" d="M0 0h400v250H0z"/>
+              <path fill="url(#plate-lines-a)" d="M0 0h400v250H0z"/>
+              <g stroke="#e3ecdb" fill="none" opacity=".68"><path d="M12 205c68-6 96-30 133-34 87-7 146 39 235-9"/><path d="M14 221c76-8 102-29 138-31 92-5 152 41 233-8"/><path d="M87 19c101 48 206-30 299 17"/></g>
+              <g filter="url(#plate-shadow-a)">
+                <path d="m66 176 36-18 31-34 52-17 42 3 33-19 68 9 25 36-19 35-64 32-59-7-42 14-48-18Z" fill="#3d6257"/>
+                <path d="m71 167 33-16 31-34 51-17 41 4 34-19 67 8 24 36-19 32-63 31-61-6-41 15-46-17Z" fill="#62785f"/>
+                <path d="m88 158 26-13 27-30 46-13 42 4 34-18 59 9 20 29-20 28-51 22-60-4-46 15-36-13Z" fill="#9f9c71"/>
+                <path d="m104 153 21-11 21-22 41-12 43 4 30-14 56 5 16 22-18 18-44 18-51-4-52 16-35-11Z" fill="#cfbc8f"/>
+                <path d="M112 147l17-8 21-20 37-11 43 4 30-14 52 5" fill="none" stroke="#ebdaba" stroke-width="2"/>
+                <path d="m175 153 42-16 18 3 43-15" fill="none" stroke="#efe1bb" stroke-width="4" stroke-dasharray="11 5"/>
+              </g>
+              <g filter="url(#plate-shadow-a)" stroke-linejoin="round">
+                <path d="M232 115l25-21 27 12 9 24-28 12-33-10Z" fill="#985044"/>
+                <path d="m235 114 28 10 24-12v19l-24 12-28-10Z" fill="#f3dfb7"/>
+                <path d="m231 114 23-22 29 11-21 22Z" fill="#b85847"/>
+                <path d="m254 92 29 11 9 12-30 10Z" fill="#883c33"/>
+                <path d="m240 119 7 3v7l-7-2Zm12 4 6 2v7l-6-2Zm19 3 7-3v7l-7 3Z" fill="#486054"/>
+                <path d="m165 137 9-80h30l8 77-22 10Z" fill="#f1debb" stroke="#684d3c"/>
+                <path d="m190 58 14-1 8 77-22 10Z" fill="#cdb68c"/>
+                <path d="m172 78 18 4 15-5 2 15-17 5-20-5Zm-4 29 22 5 18-6 2 14-20 7-23-6Z" fill="#ad493b"/>
+                <path d="m173 59 17 5 16-5 2-7-17 4-19-5Z" fill="#783f35"/>
+                <path d="m174 45 15-8 16 8v10l-15 5-16-5Z" fill="#eacc93" stroke="#654639"/>
+                <path d="M174 44l16-17 18 17-18 7Z" fill="#ab483a" stroke="#654639"/>
+                <path d="m175 43 15-15m-15 29-7 75" stroke="#f2d5b0" stroke-width="1.5" fill="none"/>
+                <path d="M186 51v6m8-7v7m-6 74v9" fill="none" stroke="#456259" stroke-width="2"/>
+              </g>
+              <g fill="none" stroke="#e8f0e0" stroke-width="1.5" stroke-linecap="round"><path d="M64 84q10-8 19 0 8-6 15 1m15-20q7-6 14 0 6-5 11-1M305 55q8-7 15-1 6-5 14 0"/></g>
+              <path d="M12 11h376v228H12z" fill="none" stroke="#f0e5cc" opacity=".65"/>
+            </svg>
+            <div class="specimen-meta"><div><p class="kicker">A–01 · 立体场景</p><h3>折岬灯塔</h3></div><span class="detail-icon" aria-hidden="true"></span></div>
+          </summary>
+          <div class="specimen-copy"><p>把灯塔做成一座能折回纸面的八角塔。塔身的朱红条带跨过折线，让人从不同角度都能认出它。</p><dl><dt>纸样</dt><dd>折叠塔身、套叠崖片</dd><dt>用途</dt><dd>立体书跨页、展陈纸模</dd></dl></div>
+        </details>
+
+        <details class="specimen">
+          <summary>
+            <svg class="plate" viewBox="0 0 400 250" role="img" aria-labelledby="plate-2">
+              <title id="plate-2">两艘折纸小船停靠在赭黄木栈桥边</title>
+              <defs>
+                <filter id="plate-shadow-b" x="-25%" y="-30%" width="155%" height="175%"><feDropShadow dx="4" dy="5" stdDeviation="2.1" flood-color="#624c38" flood-opacity=".48"/></filter>
+                <pattern id="plate-lines-b" width="49" height="32" patternUnits="userSpaceOnUse"><path d="M3 18q7-4 16 0m8 8q6-3 13 0" stroke="#5c7970" opacity=".31" fill="none"/></pattern>
+              </defs>
+              <path fill="#cbab72" d="M0 0h400v250H0z"/>
+              <path d="M0 60c46 35 112 23 158 64 58 54 101 56 242 31v95H0Z" fill="#82a19a"/>
+              <path d="M0 83c36 25 90 16 145 57 61 47 113 62 255 32v78H0Z" fill="#698c86"/>
+              <path fill="url(#plate-lines-b)" d="M0 0h400v250H0z"/>
+              <g filter="url(#plate-shadow-b)">
+                <path d="m44 30 118 42 83-3 91 35-33 23-84-32-59 3-18 39-23-8 17-34-105-39Z" fill="#866046"/>
+                <path d="m44 25 118 42 83-3 91 35-32 22-83-32-61 4-18 39-23-8 17-35-105-38Z" fill="#debd82" stroke="#9e764e"/>
+                <path d="m46 28 116 40 83-3 89 34m-172-30-3 24" stroke="#f1d7a1" stroke-width="2" fill="none"/>
+                <path d="m53 30-13 24m22-20L49 58m25-20L61 62m26-20L74 67m25-21L85 71m26-21L96 75m26-21-15 25m27-21-16 25m27-21-15 25m27-21-17 25m39-24-1 24m14-25-1 24m14-25-1 24m15-25-1 24m19-24-14 24m25-22-16 25m29-20-17 25m31-20-18 26m30-22-18 27m31-21-20 26m30-23-18 27m31-22-19 27m-149-18 22 6m-25 1 21 7m-24 1 21 7m-25 2 21 7" stroke="#966747" stroke-width="1" fill="none" opacity=".68"/>
+                <path d="M38 49v20m98 56v20m170-32v19m30-34v15" stroke="#73533e" stroke-width="4"/>
+              </g>
+              <g filter="url(#plate-shadow-b)">
+                <path d="m156 151 17 25 61 15 31-18-69-29Z" fill="#774e3f"/>
+                <path d="m157 146 16 25 62 15 29-18-68-30Z" fill="#b55844" stroke="#794d3c"/>
+                <path d="m157 146 37-8 70 30-22 11-64-13Z" fill="#f0d9ad"/>
+                <path d="m178 151 18-5 50 21-10 6-54-13Z" fill="#ac8052"/>
+                <path d="m185 151 43-35 2 51-45-9Z" fill="#d5be8d" stroke="#815f47"/>
+                <path d="m185 151 43-35-12 45Z" fill="#f2dfb4"/>
+                <path d="m229 114 1 52m-66-17 14 17 62 13" stroke="#fee3b1" stroke-width="2" fill="none"/>
+              </g>
+              <g filter="url(#plate-shadow-b)" transform="translate(277 146) rotate(13)">
+                <path d="m2 25 13 14 44 1 16-12-16-8H16Z" fill="#34534c"/>
+                <path d="m2 23 13 12 45 2 15-12-17-8-40 1Z" fill="#4f756b"/>
+                <path d="m3 23 16 4 39 1 16-3-15-8-41 1Z" fill="#eed4a4"/>
+                <path d="M27 17v-13h22l9 11v10l-31 1Z" fill="#e0c58f"/>
+                <path d="m24 4 25-3 12 13-29 2Z" fill="#b35c45"/>
+                <path d="m34 17 7-1v6h-7Zm11-1 6-1v6h-6Z" fill="#46685f"/>
+              </g>
+              <g fill="none" stroke="#eacfa2" stroke-width="1.5" opacity=".8"><path d="M34 133q33 9 62 25m-81-9q48 6 73 22m193 44q41-2 86-14m-58 25 50-13M10 208c53-5 94-8 144 13"/></g>
+              <path d="M12 11h376v228H12z" fill="none" stroke="#f0e5cc" opacity=".65"/>
+            </svg>
+            <div class="specimen-meta"><div><p class="kicker">A–02 · 纸上港湾</p><h3>潮汐码头</h3></div><span class="detail-icon" aria-hidden="true"></span></div>
+          </summary>
+          <div class="specimen-copy"><p>沿木栈桥读一座小港：渡船靠外，渔船靠里。栈桥用独立纸腿撑起，把水面和岸线留在同一张底纸上。</p><dl><dt>纸样</dt><dd>插接栈桥、折叠船壳</dd><dt>用途</dt><dd>桌面微缩陈列、纸艺课程样品</dd></dl></div>
+        </details>
+
+        <details class="specimen">
+          <summary>
+            <svg class="plate" viewBox="0 0 400 250" role="img" aria-labelledby="plate-3">
+              <title id="plate-3">靛蓝潮池边缘的扇贝、红色海藻与细密水纹</title>
+              <defs><filter id="plate-shadow-c" x="-25%" y="-35%" width="155%" height="175%"><feDropShadow dx="4" dy="5" stdDeviation="2.6" flood-color="#263c50" flood-opacity=".57"/></filter></defs>
+              <path fill="#526f80" d="M0 0h400v250H0z"/>
+              <path d="M0 4c93 15 94 82 176 88 90 6 128-68 224-58v216H0Z" fill="#758e94"/>
+              <path d="M0 22c88 13 99 88 173 91 106 6 137-63 227-64v201H0Z" fill="#91a7a4"/>
+              <path d="M0 33c76 6 94 95 169 100 126 10 158-66 231-68v185H0Z" fill="#b4bfac"/>
+              <path d="M0 49c72 1 89 98 163 103 138 12 170-67 237-72v170H0Z" fill="#a6ad93"/>
+              <g fill="none" stroke="#e3e6ce" opacity=".68"><path d="M12 35c74 17 86 93 167 98 109 5 157-68 209-67"/><path d="M9 10c94 19 99 77 179 84 75 6 141-61 200-60"/><path d="M15 78c37 4 71 45 95 59m193 5c29-10 51-29 83-44m-68 56 65-35"/></g>
+              <g filter="url(#plate-shadow-c)">
+                <path d="M195 188q-44-6-68-28-24-28-11-49 10-16 25-14 4-18 23-24 13-4 23 4 10-10 24-7 15 4 20 17 18-3 29 9 14 11 10 28 16 12 5 29-16 27-80 35Z" fill="#725f56"/>
+                <path d="M192 182q-44-7-67-28-24-28-11-48 10-15 25-13 5-17 23-23 12-4 24 4 11-10 24-7 15 4 20 17 16-2 27 8 13 12 10 29 15 10 5 27-17 26-80 34Z" fill="#e2b794" stroke="#805d55"/>
+                <path d="M192 177 116 111q7-12 19-13l57 79-45-87q8-13 22-16l23 103-13-98q12-9 22-7l-9 105 24-103q11 5 13 12l-37 91 49-87q14 3 21 15l-70 72 76-50q7 11-1 22Z" fill="#c98a79"/>
+                <path d="M190 179 119 113m73 65-45-87m46 85-14-95m14 96 23-101m-22 102 49-85m-47 87 71-54" stroke="#f5d8b0" fill="none" stroke-width="2.8" stroke-linecap="round"/>
+                <path d="M169 170q24 8 49-2l-9 15q-19 7-33-3Z" fill="#efd0a3" stroke="#a06d5c"/>
+              </g>
+              <g filter="url(#plate-shadow-c)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M281 207q14-15 18-32 1-12-3-26m2 37q18-2 28-17 4-8 12-11m-44 39q24 6 38-3 9-7 20-4m-64 9q-8-9-8-27" stroke="#a45856" stroke-width="7"/>
+                <path d="M281 204q16-16 17-35m2 17q20-4 29-20m-33 31q21 4 33-4" stroke="#d68773" stroke-width="1.4"/>
+              </g>
+              <g fill="#637e71"><circle cx="57" cy="153" r="4"/><circle cx="79" cy="165" r="2"/><circle cx="91" cy="189" r="5"/><circle cx="52" cy="184" r="2.5"/><circle cx="344" cy="136" r="3.5"/><circle cx="366" cy="152" r="5"/></g>
+              <path d="M12 11h376v228H12z" fill="none" stroke="#f0e5cc" opacity=".65"/>
+            </svg>
+            <div class="specimen-meta"><div><p class="kicker">A–03 · 层叠图鉴</p><h3>退潮后的图鉴</h3></div><span class="detail-icon" aria-hidden="true"></span></div>
+          </summary>
+          <div class="specimen-copy"><p>记录滞留在浅水中的扇贝、碎石和海藻。贝壳的放射状沟纹由不同高度的纸条叠出，随着入射光改变。</p><dl><dt>纸样</dt><dd>阶梯层切、贝壳压线</dd><dt>用途</dt><dd>自然图鉴、礼品书插页</dd></dl></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section process" id="studio" aria-labelledby="studio-title">
+    <div class="wrap">
+      <p class="section-line kicker"><span>02 / 工作台</span><span lang="en">STUDIO &amp; PROCESS</span></p>
+      <div class="studio-grid">
+        <div class="studio-intro"><h2 id="studio-title">从平面到立体</h2><p>折岬关注纸张如何讲述一个地方。我们从实地观察与图像资料出发，在工作台上把地形、建筑和生活痕迹转为可展开的插画。</p><p class="plate-note" lang="en">Drawn, cut, folded and tested by hand.</p></div>
+        <ol class="steps">
+          <li><span class="step-no" aria-hidden="true">01.</span><div><strong>观察与制图</strong><p>确定视线、比例与叙事顺序，先画一张能读懂的平面稿。</p></div></li>
+          <li><span class="step-no" aria-hidden="true">02.</span><div><strong>原型与试折</strong><p>用素纸测试铰线与插口，反复展开与收合，确认纸片互不干涉。</p></div></li>
+          <li><span class="step-no" aria-hidden="true">03.</span><div><strong>印刷与组装</strong><p>分配纸色、纹理与压线深度，在成品尺寸下检查阴影、手感和开合。</p></div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section contact" id="contact" aria-labelledby="contact-title">
+    <div class="wrap">
+      <p class="section-line kicker"><span>03 / 合作准备</span><span lang="en">PROJECT ENQUIRIES</span></p>
+      <div class="contact-grid">
+        <div><h2 id="contact-title">从一份项目提纲开始</h2><p>适合立体书、品牌礼品和小型展陈。这里是官网演示，不接收或发送任何信息；项目提纲可复制到本地使用。</p></div>
+        <div class="contact-actions">
+          <button class="action primary" id="copy-brief" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="7" width="12" height="14" rx="1"/><path d="M16 4H5a1 1 0 0 0-1 1v12"/></svg>复制项目提纲</button>
+          <p class="copy-feedback" id="copy-feedback" role="status"></p>
+        </div>
+      </div>
+      <label class="brief-box" id="brief-box" for="project-brief">项目提纲（可选中后手动复制）
+        <textarea id="project-brief" rows="7" readonly spellcheck="false">项目名称：
+用途与受众（立体书、品牌礼品、展陈等）：
+想呈现的地点、故事或对象：
+成品尺寸、数量与展开方式：
+预计交付时间与预算范围：
+已有参考或素材：</textarea>
+      </label>
+    </div>
+  </section>
+</main>
+<footer class="footer">
+  <div class="footer-inner wrap">
+    <p>折岬纸艺工作室 <span class="kicker" lang="en">FOLDCAPE STUDIO</span></p>
+    <p><span class="kicker">LOCAL DEMO</span> · 本地演示，无提交服务</p>
+    <a href="#top">返回页首 ↑</a>
+  </div>
+</footer>
+<script>
+(() => {
+  const hero = document.querySelector('.hero');
+  const frame = document.getElementById('cape-scene');
+  const foldButton = document.getElementById('fold-toggle');
+  const foldLabel = foldButton.querySelector('span');
+  const status = document.getElementById('scene-status');
+  const reset = document.getElementById('scene-reset');
+  const destination = document.getElementById('scene-destination');
+  const night = document.getElementById('scene-night');
+  const surface = document.querySelector('.scene-interaction');
+  const sceneTitle = document.getElementById('scene-title');
+  const figure = document.getElementById('scene-figure');
+  const pins = [...document.querySelectorAll('[data-pin]')];
+  const stops = ['tower','pier','shore'];
+  const cards = [...document.querySelectorAll('.specimen')];
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)');
+  const post = (type, payload = {}) => frame.contentWindow?.postMessage({type:`foldcape:${type}`, ...payload}, '*');
+  let isOpen = true, isNight = false, ready = false, visible = true, gesture;
+  const setOpen = open => {
+    isOpen = open;
+    foldButton.setAttribute('aria-pressed', String(open));
+    foldLabel.textContent = open ? '收合纸景' : '展开纸景';
+    if (!open) pins.forEach(pin => { pin.hidden = true; });
+    post('set-open', {open});
+  };
+  function select(id, jump = false) {
+    if (!ready) return;
+    const index = stops.indexOf(id);
+    hero.dataset.focus = id;
+    destination.value = id;
+    sceneTitle.textContent = index < 0 ? '折岬全景' : cards[index].querySelector('h3').textContent;
+    figure.textContent = index < 0 ? 'FIG.' : `FIG. 0${index+1}`;
+    cards.forEach((card,i) => { card.toggleAttribute('data-current', i===index); });
+    pins.forEach((pin,i) => pin.setAttribute('aria-pressed', String(i===index)));
+    if (index >= 0) {
+      cards[index].open = true;
+      if (!isOpen) setOpen(true);
+    }
+    if (jump) {
+      hero.focus({preventScroll:true});
+      hero.scrollIntoView({behavior:reduce.matches ? 'instant' : 'smooth'});
+    }
+    post('focus',{id});
+  }
+  const jumps = cards.map((card,i) => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'action work-jump'; button.textContent = '在纸景中查看'; button.hidden = true;
+    button.addEventListener('click', () => select(stops[i],true));
+    card.querySelector('.specimen-copy').append(button);
+    return button;
+  });
+  pins.forEach(pin => pin.addEventListener('click', () => select(pin.dataset.pin)));
+  reset.addEventListener('click', () => select(''));
+  destination.addEventListener('change', () => select(destination.value));
+  night.addEventListener('click', () => {
+    if (!ready) return;
+    isNight = !isNight;
+    night.setAttribute('aria-pressed', String(isNight));
+    night.querySelector('span').textContent = isNight ? '日景' : '夜景';
+    document.body.toggleAttribute('data-night', isNight);
+    post('night',{night:isNight});
+  });
+  surface.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    gesture = {id:e.pointerId,x:e.clientX,y:e.clientY};
+    surface.setPointerCapture(e.pointerId);
+  });
+  surface.addEventListener('pointermove', e => {
+    if (gesture?.id !== e.pointerId) return;
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+    if (!(dx||dy)) return;
+    gesture.x=e.clientX;gesture.y=e.clientY;
+    surface.toggleAttribute('data-dragging',true);
+    post('orbit',{dx,dy});
+  });
+  surface.addEventListener('lostpointercapture', () => {
+    gesture = undefined;
+    surface.removeAttribute('data-dragging');
+  });
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (ready) post('visibility',{visible});
+  }).observe(hero);
+  status.textContent = '正在载入立体纸景';
+  const timeout = window.setTimeout(() => {
+    if (ready || hero.dataset.scene !== 'loading') return;
+    hero.dataset.scene = 'slow';
+    status.textContent = '立体纸景仍在载入，暂无法开合。';
+  }, 5500);
+
+  // The scene is a local srcdoc. Only messages from this exact frame update controls.
+  window.addEventListener('message', event => {
+    if (event.source !== frame.contentWindow || !event.data || typeof event.data !== 'object') return;
+    if (event.data.type === 'foldcape:ready') {
+      window.clearTimeout(timeout);
+      ready = true;
+      hero.dataset.scene = 'ready';
+      foldButton.disabled = reset.disabled = night.disabled = destination.disabled = false;
+      surface.hidden = false;
+      jumps.forEach(button => { button.hidden = false; });
+      post('visibility',{visible});
+      status.textContent = '';
+    } else if (event.data.type === 'foldcape:markers') {
+      for (const pin of pins) {
+        const [x,y] = event.data.markers?.[pin.dataset.pin] || [];
+        const inView = ready && isOpen && x>.055 && x<.945 && y>.11 && y<.86;
+        pin.hidden = !inView;
+        if (inView) {
+          pin.style.left = `${x*100}%`;
+          pin.style.top = `${y*100}%`;
+        }
+      }
+    } else if (event.data.type === 'foldcape:error') {
+      window.clearTimeout(timeout);
+      ready = false;
+      hero.dataset.scene = 'error';
+      foldButton.disabled = reset.disabled = night.disabled = destination.disabled = true;
+      surface.hidden = true;
+      pins.forEach(pin => { pin.hidden = true; });
+      jumps.forEach(button => { button.hidden = true; });
+      status.textContent = '立体纸景暂不可用。请用浏览器打开 HTML，并启用 WebGL。';
+    }
+  });
+  foldButton.addEventListener('click', () => {
+    if (!ready || !frame.contentWindow) return;
+    if (isOpen) select('');
+    setOpen(!isOpen);
+  });
+
+  const brief = document.getElementById('project-brief');
+  const briefBox = document.getElementById('brief-box');
+  const copy = document.getElementById('copy-brief');
+  const copyFeedback = document.getElementById('copy-feedback');
+  briefBox.hidden = true;
+  copy.hidden = false;
+  copy.addEventListener('click', async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(brief.value);
+      copyFeedback.textContent = '项目提纲已复制。';
+    } catch {
+      briefBox.hidden = false;
+      brief.focus();
+      brief.select();
+      copyFeedback.textContent = '无法自动复制，已选中提纲，请手动复制。';
+    }
+  });
+})();
+</script>
+<!-- CAPE_SCENE_BOOT -->
+</body>
+</html>

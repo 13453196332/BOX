@@ -8,6 +8,7 @@
   <link rel="icon" href="./博客.png" type="image/png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="shared.css">
+  <script src="paper-nav.js" defer></script>
   <style>
     .fortune-card { padding: 32px; text-align: center; }
 
@@ -421,6 +422,7 @@
       drawTimer = null;
       const food = pickFood();
       resultEl.textContent = `今天吃：${food}`;
+      resultEl.dispatchEvent(new Event('paper:rise', { bubbles: true }));
       foodContainer.appendChild(makeTicket(food, 'is-picked'));
     });
 
@@ -449,5 +451,6 @@
     });
   </script>
   <script src="theme.js"></script>
+  <script src="paper-motion.js" defer></script>
 </body>
 </html>

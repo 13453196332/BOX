@@ -16,7 +16,13 @@ function applyCamera() {
   cam.position.copy(_ct).addScaledVector(_cd, CAM.dist); cam.up.set(0, 1, 0); cam.lookAt(_ct);
   cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   R.focusZ = CAM.dist;
-  R.dofD = (G.B.half - _ct.x) * _cd.x - _ct.y * _cd.y + (G.B.half - _ct.z) * _cd.z;
+  R.dofD = (G.B.half - _ct.x) * _cd.x - _ct.y * _cd.y + (G.B.halfZ - _ct.z) * _cd.z;
+}
+function duelFitZoom(B) {
+  const sy = Math.abs(Math.sin(CAM.yaw)), cy = Math.abs(Math.cos(CAM.yaw));
+  const width = 2 * (B.half * cy + B.halfZ * sy);
+  const height = 2 * (B.half * sy + B.halfZ * cy) * Math.sin(CAM.elev);
+  return Math.min(.96, CAM.base * CAM.aspect * .94 / width, CAM.base * .78 / height);
 }
 function updateCamera(dt) {
   const B = G.B; let wx = 0, wz = 0, ws = 7, boss = false;
@@ -30,7 +36,7 @@ function updateCamera(dt) {
   }
   let tx = wx / ws, tz = wz / ws; const l = Math.hypot(tx, tz), lim = lerp(10.5, 6.5, smooth(.62, 1.15, CAM.aspect)) * MAP_SCALE; if (l > lim) { tx *= lim / l; tz *= lim / l; }
   const away = G.phase === 'clear' || G.phase === 'crumble' || G.phase === 'rise';
-  const fall = G.phase === 'defeat' && B.bio.song;
+  const fall = G.phase === 'defeat' && B.bio.song && !B.bio.duel;
   if (away) { tx = 0; tz = 0; }
   if (fall) {
     const target = B.objectiveDamage || B.gate;
@@ -44,7 +50,7 @@ function updateCamera(dt) {
   if (CAM.man) { CAM.x = CAM.sx = CAM.mx; CAM.z = CAM.sz = CAM.mz; CAM.zoom = CAM.mzoom; }
   else {
     CAM.x = CAM.sx; CAM.z = CAM.sz;
-    const zt = away ? .62 : (G.phase === 'defeat' ? 1.16 : (boss ? 1.14 : 1));
+    const zt = B.bio.duel ? duelFitZoom(B) : away ? .62 : (G.phase === 'defeat' ? 1.16 : (boss ? 1.14 : 1));
     CAM.zoom = damp(CAM.zoom, zt, zt < CAM.zoom ? 1.1 : .7, dt);
   }
   CAM.y = damp(CAM.y, away ? -2.2 : .4, 1, dt);
@@ -52,17 +58,17 @@ function updateCamera(dt) {
 }
 
 function camGrab() { if (!CAM.man) { CAM.man = true; CAM.mx = CAM.x; CAM.mz = CAM.z; CAM.mzoom = CAM.zoom; } }
-function camZoomMin() { return Math.min(1, CAM.base * CAM.aspect / (56 * MAP_SCALE * G.B.half / BH), CAM.base / (46 * MAP_SCALE * G.B.half / BH)); }
+function camZoomMin() { return G.B.bio.duel ? duelFitZoom(G.B) : Math.min(1, CAM.base * CAM.aspect / (56 * MAP_SCALE * G.B.half / BH), CAM.base / (46 * MAP_SCALE * G.B.half / BH)); }
 function camPan(dx, dy) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
   camGrab(); const upp = CAM.base * CAM.aspect / CAM.mzoom / R.dw, se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), du = dx * upp, dv = -dy * upp;
-  CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, 1 - G.B.half, G.B.half - 1); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, 1 - G.B.half, G.B.half - 1);
+  CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, 1 - G.B.half, G.B.half - 1); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, 1 - G.B.halfZ, G.B.halfZ - 1);
 }
 function camZoomAt(f, px, py) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
   camGrab(); const z0 = CAM.mzoom, z1 = clamp(z0 * f, camZoomMin(), 3), k = 1 - z0 / z1, upp = CAM.base * CAM.aspect / z0 / R.dw;
   const a = (px - R.dw / 2) * upp * k, b = -(py - R.dh / 2) * upp * k / Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
-  CAM.mx = clamp(CAM.mx + cy * a - sy * b, 1 - G.B.half, G.B.half - 1); CAM.mz = clamp(CAM.mz - sy * a - cy * b, 1 - G.B.half, G.B.half - 1); CAM.mzoom = z1;
+  CAM.mx = clamp(CAM.mx + cy * a - sy * b, 1 - G.B.half, G.B.half - 1); CAM.mz = clamp(CAM.mz - sy * a - cy * b, 1 - G.B.halfZ, G.B.halfZ - 1); CAM.mzoom = z1;
 }
 function camReset() { CAM.man = false; CAM.za = null; }
 function camZoomTo(z, px, py, rate) { CAM.za = { to: clamp(z, camZoomMin(), 3), px: px === undefined ? R.dw / 2 : px, py: py === undefined ? R.dh / 2 : py, rate }; }
@@ -76,6 +82,15 @@ function sfx(name, x, z, gain = 1, p = 0) {
 }
 
 const _mm = new THREE.Matrix4(), _mq = new THREE.Quaternion(), _mv = new THREE.Vector3(), _ms = new THREE.Vector3(1, 1, 1), _torch = [];
+function drawBuildMarkers(pads, gold, manual) {
+  const k0 = (gold >= 70 ? 1 : .5) * (manual ? 1.25 : 1);
+  for (const [i, p] of pads.entries()) {
+    if (p.tower || p.building) continue;
+    _mm.compose(_mv.set(p.x, p.y, p.z), _mq.setFromAxisAngle(_upv, (p.face ?? 0) + Math.sin(G.t * 1.3 + i * 2.1) * .3), _ms); KIT.marker.put(_mm, 0, null);
+    const w = .5 + .5 * Math.sin(G.t * 2.1 + i * 1.7), sz = 3.7 + .25 * w, a = (.55 + .45 * w) * k0;
+    FX.add.push(p.x, p.y + .07, p.z, sz, sz, 0, 0, 2.6, 1.6, .55, a, 4, 0, .52, 1);
+  }
+}
 function step(rdt) {
   G.slowmo = Math.max(0, G.slowmo - rdt);
   const dt = rdt * (G.slowmo > 0 ? lerp(1, .32, sat(G.slowmo / .35)) : 1);
@@ -84,7 +99,14 @@ function step(rdt) {
   beginParts(); G.hbars.length = 0;
   updateFX(dt, G.t);
   const live = G.phase === 'play' || G.phase === 'defeat' || G.phase === 'clear';
-  if (live) {
+  if (B.bio.duel) {
+    if (G.phase === 'play') {
+      updateDuel(B, dt);
+      if (G.phase === 'play') drawBuildMarkers(B.buildSites, B.duel.sides[0].gold, true);
+    }
+    updateDuelStructures(B);
+    drawDuelUnits(B);
+  } else if (live) {
     if (G.phase === 'play') updateCamps(B, dt);
     updateWaves(dt); aiThink(dt);
     updatePuLanding(B, dt);
@@ -99,15 +121,7 @@ function step(rdt) {
     drawPuLanding(B);
     drawHeadquarters(B);
     drawHeroes();
-    if (G.phase === 'play') {
-      const k0 = (G.gold >= 70 ? 1 : .5) * (UI.manual ? 1.25 : 1);
-      for (let i = 0; i < B.pads.length; i++) {
-        const p = B.pads[i]; if (p.tower) continue;
-        _mm.compose(_mv.set(p.x, p.y, p.z), _mq.setFromAxisAngle(_upv, p.face + Math.sin(G.t * 1.3 + i * 2.1) * .3), _ms); KIT.marker.put(_mm, 0, null);
-        const w = .5 + .5 * Math.sin(G.t * 2.1 + i * 1.7), sz = 3.7 + .25 * w, a = (.55 + .45 * w) * k0;
-        FX.add.push(p.x, p.y + .07, p.z, sz, sz, 0, 0, 2.6, 1.6, .55, a, 4, 0, .52, 1);
-      }
-    }
+    if (G.phase === 'play') drawBuildMarkers(B.pads, G.gold, UI.manual);
   }
   const spray = B.bio.spray;
   if (live && B.fallAt && spray === 'lava') {
@@ -175,6 +189,7 @@ function boot() {
   const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++);
   R.scene.add(B.group); activateBoard(B, true);
   beginBattle(true);
+  if (B.bio.duel) { CAM.yaw = PI / 8; applyCamera(); CAM.zoom = duelFitZoom(B); }
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);

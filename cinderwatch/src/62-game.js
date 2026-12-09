@@ -265,6 +265,7 @@ function activateBoard(B, lit) {
 }
 function beginBattle(first) {
   const B = G.B;
+  if (B.bio.duel) { initDuel(B); return; }
   resetHeroes(B);
   G.maxLives = HQ_HEALTH[HERO.level];
   G.lives = G.maxLives; G.gold = 300 + 80 * G.level; G.bountyMul = 1 + .18 * G.level; G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.queue = []; AI.think = .15; AI.wait = 0;
@@ -283,6 +284,7 @@ function updatePhase(dt) {
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt);
   if (B.beaconFlame) { const f = B.beaconFlame, lv = LT.beaconLevel; f.on = LT.beaconOn; f.size = (B.bio.beaconSize || 2.35) * (.42 + .58 * lv) * (1 - .32 * LT.beaconGutter); f.embers = 1 + 2 * lv + 6 * LT.beaconGutter; }
   for (let i = 1; i < B.flames.length; i++) B.flames[i].on = LT.beaconOn;
+  if (B.bio.duel) return;
   updateSongGate(B, dt, G.lives, G.maxLives, G.phase);
   updateObjectiveDamage(B, dt, G.lives, G.maxLives, G.phase);
   if (G.phase === 'clear') { if (t > 2.6) setPhase('crumble'); }

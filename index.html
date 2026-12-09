@@ -8,18 +8,9 @@
   <link rel="icon" href="./box-mark.png" type="image/png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="tool-harbor.css">
+  <link rel="stylesheet" href="paper-home.css">
   <style>
-    .box-home .tool-card .card-icon {
-      color: var(--primary);
-      background: var(--bg-glass-strong);
-    }
-
-    .box-home .tool-card:hover .card-icon {
-      color: var(--button-text);
-      background: var(--gradient-primary);
-      box-shadow: var(--shadow-glow);
-    }
-
     .hero-heading {
       display: flex;
       align-items: center;
@@ -41,8 +32,8 @@
       text-wrap: balance;
     }
 
-    /* 首屏与代表作品 */
-    .hero, .works-section {
+    /* 首屏 */
+    .hero {
       max-width: 1168px;
       margin-inline: auto;
       padding-inline: clamp(20px, 5vw, 40px);
@@ -88,411 +79,23 @@
       gap: 12px;
     }
 
-    .hero-feature {
-      padding: clamp(10px, 2vw, 18px);
-      border: 1px solid #b89566;
-      border-radius: 4px 22px 4px 4px;
-      background: #f1ddba;
-      color: #312419;
-      box-shadow: 4px 4px 0 -1px #b89566, 8px 8px 0 -2px #886a4e, 0 20px 48px rgba(0, 0, 0, .24);
-    }
-
-    .paper-stage {
-      position: relative;
-      display: block;
-      padding-bottom: 9%;
-      overflow: hidden;
-      background: #725439;
-      box-shadow: inset 0 0 0 1px #563927;
-      isolation: isolate;
-      perspective: 680px;
-    }
-
-    .paper-stage img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    .paper-backdrop {
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      filter: saturate(.82) sepia(.12);
-    }
-
-    .paper-stage .paper-cutout {
-      position: absolute;
-      inset: auto 0 0;
-      pointer-events: none;
-      transform-origin: center bottom;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .paper-cutout { transition: transform .36s ease-out; }
-      .paper-stage:hover .paper-cutout,
-      .paper-stage:focus-visible .paper-cutout { transform: rotateX(-9deg) translateY(-2px); }
-    }
-
-    .hero-feature figcaption {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 3px 14px;
-      padding: 12px 2px 0;
-    }
-
-    .hero-feature figcaption span {
-      color: #654d36;
-      font-size: .84rem;
-    }
-
-    .works-section {
-      padding-block: 26px clamp(46px, 7vw, 80px);
-    }
-
-    .works-section, #tools, #contact {
-      scroll-margin-top: 76px;
-    }
-
-    .works-section .section-title {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-
-    .works-section .section-title::after {
-      content: '';
-      border-top: 1px dashed var(--border-glass);
-      flex: 1;
-    }
-
-    .works-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
-    }
-
-    .work-card {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-content: start;
-      gap: 8px 16px;
-      padding: clamp(18px, 3vw, 27px);
-      border: 1px solid var(--border-glass);
-      border-radius: var(--radius-md);
-      background: var(--bg-card);
-      color: var(--text-primary);
-      text-decoration: none;
-    }
-
-    .work-card:hover, .work-card:focus-visible { border-color: var(--primary); }
-    .work-card .work-kind {
-      grid-row: span 3;
-      align-self: start;
-      padding: 2px 8px;
-      border: 1px solid var(--border-glass);
-      border-radius: 3px;
-      margin-top: .1em;
-      font-size: .78rem;
-      white-space: nowrap;
-    }
-    .work-card h3 { font-size: 1.16rem; }
-    .work-card p { color: var(--text-secondary); font-size: .92rem; line-height: 1.65; }
-    .work-card span { color: var(--primary); font-size: .88rem; font-weight: 650; }
-
-    .hero a:focus-visible, .work-card:focus-visible, .tool-card:focus-visible {
+    .hero a:focus-visible {
       outline: 2px solid var(--primary);
       outline-offset: 4px;
     }
 
-    #navToggle, #mobileClose {
-      min-width: 44px;
-      min-height: 44px;
-    }
-
-    .menu-bars {
-      display: block;
-      width: 20px;
-      height: 12px;
-      margin-inline: auto;
-      border-block: 2px solid currentColor;
-      background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
-    }
-
     @media (max-width: 760px) {
-      .hero, .works-grid { grid-template-columns: minmax(0, 1fr); }
       .hero { gap: 32px; padding-top: 96px; }
       .hero-title { font-size: clamp(2.75rem, 12vw, 4rem); }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .tool-card, .contact-item, .more-item, .hero .btn {
+      .hero .btn {
         transition: none;
         animation: none;
       }
     }
 
-    /* ===== 工具卡片网格 ===== */
-    .tools-section {
-      padding: clamp(44px, 7vw, 82px) clamp(16px, 4vw, 24px);
-    }
-
-    .section-label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: var(--primary);
-      margin-bottom: 8px;
-    }
-
-    .section-title {
-      font-size: clamp(1.8rem, 4vw, 2.5rem);
-      font-weight: 800;
-      margin-bottom: 12px;
-    }
-
-    .section-desc {
-      color: var(--text-secondary);
-      max-width: 520px;
-      margin: 0 auto 48px;
-      font-size: 1.05rem;
-    }
-
-    .tools-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
-      gap: 24px;
-      max-width: 960px;
-      margin: 0 auto;
-    }
-
-    .tool-card {
-      padding: 28px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      cursor: pointer;
-      text-decoration: none;
-      color: inherit;
-    }
-
-    .tool-card .card-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: var(--radius-md);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.4rem;
-      margin-bottom: 16px;
-      background: rgba(0, 212, 255, 0.1);
-      color: var(--primary);
-      transition: all var(--transition-base);
-    }
-
-    .tool-card:hover .card-icon {
-      background: var(--gradient-primary);
-      color: #fff;
-      box-shadow: 0 0 24px rgba(0, 212, 255, 0.3);
-    }
-
-    .tool-card h3 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .tool-card p {
-      font-size: 0.88rem;
-      color: var(--text-secondary);
-      line-height: 1.6;
-      flex: 1;
-    }
-
-    .tool-card .card-arrow {
-      margin-top: 16px;
-      font-size: 0.85rem;
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: gap var(--transition-fast);
-    }
-
-    .tool-card:hover .card-arrow {
-      gap: 10px;
-    }
-
-    /* ===== 联系面板 ===== */
-    .contact-section {
-      padding: 100px 24px;
-    }
-
-    .contact-panel {
-      max-width: 560px;
-      margin: 0 auto;
-      padding: clamp(18px, 6vw, 40px);
-      text-align: center;
-    }
-
-    .contact-panel .contact-avatar {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      background: var(--gradient-primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2rem;
-      margin: 0 auto 20px;
-      box-shadow: 0 0 30px rgba(0, 212, 255, 0.2);
-    }
-
-    .contact-panel h2 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .contact-panel > p {
-      color: var(--text-secondary);
-      margin-bottom: 28px;
-    }
-
-    .contact-methods {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .contact-item {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 14px 20px;
-      border-radius: var(--radius-md);
-      background: var(--bg-glass);
-      border: 1px solid var(--border-glass);
-      transition: all var(--transition-fast);
-      text-decoration: none;
-      color: inherit;
-      text-align: left;
-    }
-
-    .contact-item:hover {
-      background: var(--bg-glass-strong);
-      border-color: var(--border-glass-hover);
-      transform: translateX(4px);
-    }
-
-    .contact-item .ci-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.1rem;
-      flex-shrink: 0;
-    }
-
-    .contact-item .ci-icon.email {
-      background: rgba(0, 212, 255, 0.12);
-      color: var(--primary);
-    }
-
-    .contact-item .ci-icon.steam {
-      background: rgba(124, 58, 237, 0.12);
-      color: var(--secondary);
-    }
-
-    .contact-item .ci-icon.github {
-      background: rgba(34, 211, 238, 0.12);
-      color: var(--accent);
-    }
-
-    .contact-item .ci-info {
-      flex: 1;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
-    .contact-item .ci-info .ci-label {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .contact-item .ci-info .ci-value {
-      font-size: 0.92rem;
-      font-weight: 600;
-      margin-top: 2px;
-    }
-
-    .contact-item .ci-arrow {
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      transition: transform var(--transition-fast);
-    }
-
-    .contact-item:hover .ci-arrow {
-      transform: translateX(4px);
-    }
-
-    /* ===== 页面间导航区 ===== */
-    .more-section {
-      padding: 0 24px 100px;
-    }
-
-    .more-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      max-width: 600px;
-      margin: 0 auto;
-    }
-
-    .more-item {
-      padding: 24px;
-      text-align: center;
-      text-decoration: none;
-      color: inherit;
-      border-radius: var(--radius-md);
-      background: var(--bg-glass);
-      border: 1px solid var(--border-subtle);
-      transition: all var(--transition-base);
-    }
-
-    .more-item:hover {
-      border-color: var(--border-glass-hover);
-      background: var(--bg-glass-strong);
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-glow);
-    }
-
-    .more-item i {
-      font-size: 1.5rem;
-      color: var(--primary);
-      margin-bottom: 10px;
-    }
-
-    .more-item h4 {
-      font-size: 1rem;
-      font-weight: 600;
-    }
-
-    .more-item p {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
-
-    /* 页眉间距补偿（fixed nav） */
     body {
       padding-top: 0;
     }
@@ -500,50 +103,16 @@
 </head>
 <body class="box-home">
 
-  <!-- ====== 导航栏 ====== -->
-  <header class="glass-nav" id="navbar">
-    <div class="nav-inner">
-      <a href="index.html" class="logo box-brand"><img src="./box-mark.png" width="36" height="36" alt=""><span class="box-brand-name">纸盒人</span></a>
-      <div class="nav-links">
-        <a href="index.html" class="active">首页</a>
-        <a href="#works">作品</a>
-        <a href="#tools">工具</a>
-        <a href="about.html">关于</a>
-        <a href="tech-overview.html">技术揭秘</a>
-        <a href="#contact">联系</a>
-      </div>
-      <button class="nav-toggle" id="navToggle" type="button" aria-label="菜单" aria-controls="mobilePanel" aria-expanded="false">
-        <span class="menu-bars" aria-hidden="true"></span>
-      </button>
-    </div>
-  </header>
-
-  <!-- 移动端菜单 -->
-  <div class="mobile-menu-overlay" id="mobileOverlay">
-    <div class="mobile-menu-panel" id="mobilePanel">
-      <button class="mobile-menu-close" id="mobileClose" type="button" aria-label="关闭菜单">
-        <span aria-hidden="true">×</span>
-      </button>
-      <nav class="mobile-menu-links">
-        <a href="index.html" class="active">首页</a>
-        <a href="#works">作品</a>
-        <a href="#tools">工具</a>
-        <a href="about.html">关于</a>
-        <a href="tech-overview.html">技术揭秘</a>
-        <a href="#contact">联系</a>
-      </nav>
-    </div>
-  </div>
-
   <!-- ====== 主内容 ====== -->
   <main>
 
-    <section class="hero" aria-labelledby="home-title">
+    <section class="hero harbor-hero" id="tool-harbor" aria-labelledby="home-title">
+      <div class="harbor-scene" aria-hidden="true"><img class="harbor-poster" data-folded width="1024" height="510" alt="" fetchpriority="high"><iframe id="harbor-frame" class="harbor-model" title="纸艺灯塔场景" data-src="tool-harbor-frame.html?mode=box" tabindex="-1"></iframe></div>
       <div class="hero-content">
         <p class="hero-badge">前端开发者 / 工具创作者</p>
         <div class="hero-heading">
           <img src="./box-mark.png" width="116" height="116" alt="">
-          <h1 class="hero-title" id="home-title"><span class="highlight">纸盒人</span></h1>
+          <h1 class="hero-title" id="home-title" tabindex="-1"><span class="highlight">纸盒人</span></h1>
         </div>
         <p class="hero-line">我在浏览器里做工具，也做游戏。</p>
         <p class="hero-sub">这里有我为工作做的 Excel 和编码工具，也有业余搭建的三维战场。</p>
@@ -552,223 +121,111 @@
           <a href="about.html" class="btn btn-ghost">查看简历</a>
         </div>
       </div>
-      <figure class="hero-feature">
-        <a class="paper-stage" href="./cinderwatch/index.html" aria-label="试玩余烬守望-绍宋">
-          <img class="paper-backdrop" src="./cinderwatch/media/screenshot.jpg" width="1920" height="1080" fetchpriority="high" alt="">
-          <img class="paper-cutout" src="./paper-fort.webp" width="1200" height="410" alt="">
-        </a>
-        <figcaption><strong>余烬守望-绍宋</strong><span>浏览器塔防游戏</span></figcaption>
-      </figure>
-    </section>
-
-    <section id="works" class="works-section" aria-labelledby="works-title">
-      <h2 class="section-title" id="works-title">代表作品</h2>
-      <div class="works-grid">
-        <a id="cinderwatch-card" href="./cinderwatch/index.html" class="work-card">
-          <span class="work-kind">游戏</span>
-          <h3>余烬守望-绍宋</h3>
-          <p>在五张宋金战场布防。自动指挥会先行布阵，你可以随时接管。</p>
-          <span>开始游戏 <span aria-hidden="true">↗</span></span>
-        </a>
+      <button type="button" id="harbor-pin"><span aria-hidden="true">◆</span>工具灯台</button>
+      <div class="harbor-markers">
+        <button type="button" data-map-pin="town" class="harbor-sign" hidden>◆ 海岸小镇</button>
+        <button type="button" data-map-pin="forest" class="harbor-sign" hidden>◆ 松林拆解台</button>
+        <button type="button" data-map-pin="pier" class="harbor-sign" hidden>◆ 作品码头</button>
+        <button type="button" data-map-pin="post" class="harbor-sign" aria-controls="contact" hidden>✉ 小镇邮筒</button>
       </div>
-    </section>
-
-    <section id="tools" class="tools-section" aria-labelledby="tools-title">
-      <div class="text-center">
-        <h2 class="section-title" id="tools-title">实用工具</h2>
-        <p class="section-desc">一些我为自己和朋友们做的小工具，希望能帮到你。</p>
-      </div>
-      <div class="tools-grid">
-        <a href="parse.html" class="tool-card glass-card paper-tool">
-          <div class="card-icon"><i class="fas fa-barcode"></i></div>
-          <h3>编码解析器</h3>
-          <p>解析 MA 编码、AHM 编码和 GS1 编码，快速获取产品标识与批次信息。</p>
-          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
-        </a>
-        <a href="Excel.html" class="tool-card glass-card paper-tool">
-          <div class="card-icon"><i class="fas fa-file-excel"></i></div>
-          <h3>Excel 数据合并</h3>
-          <p>将源文件数据按列映射合并到目标文件，快速生成新 Excel 报表。</p>
-          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
-        </a>
-        <a href="FortuneTeller.html" class="tool-card glass-card paper-tool">
-          <div class="card-icon"><i class="fas fa-utensils"></i></div>
-          <h3>今天吃什么</h3>
-          <p>选择困难症的救星！随机推荐美食，告别「今天吃啥」的世纪难题。</p>
-          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
-        </a>
-        <a href="perler.html" class="tool-card glass-card paper-tool">
-          <div class="card-icon"><i class="fas fa-puzzle-piece"></i></div>
-          <h3>拼豆图纸生成器</h3>
-          <p>上传图片一键转为马赛克拼豆图案，支持自定义块大小和 Perler 24 色盘匹配。</p>
-          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
-        </a>
-      </div>
-    </section>
-
-    <div class="glow-divider"></div>
-
-    <!-- ===== 关于我（首页摘要） ===== -->
-    <section class="tools-section" style="padding-top:0;">
-      <div class="text-center fade-in-up">
-        <span class="section-label">/ About</span>
-        <h2 class="section-title">关于我</h2>
-        <p class="section-desc">
-          我是王豪杰。工作中做医疗和供应链系统，业余做浏览器工具和小游戏。
-        </p>
-      </div>
-      <div class="more-grid fade-in-up delay-200">
-        <a href="about.html" class="more-item">
-          <i class="fas fa-address-card"></i>
-          <h4>完整简历</h4>
-          <p>工作经历 · 技能 · 项目</p>
-        </a>
-      </div>
-    </section>
-
-    <div class="glow-divider"></div>
-
-    <!-- ===== 联系面板 ===== -->
-    <section id="contact" class="contact-section">
-      <div class="contact-panel glass-card-strong fade-in-up">
-        <div class="contact-avatar">
-          <i class="fas fa-paper-plane"></i>
-        </div>
-        <h2>保持联系</h2>
-        <p>欢迎随时通过以下方式找到我</p>
-        <div class="contact-methods">
-          <a href="#" class="contact-item" id="emailContact" onclick="showEmailDialog();return false;">
-            <div class="ci-icon email"><i class="fas fa-envelope"></i></div>
-            <div class="ci-info">
-              <div class="ci-label">邮箱</div>
-              <div class="ci-value">whj1008611@gmail.com</div>
+      <nav class="harbor-route" aria-label="海岸地图">
+        <a href="#lighthouse" data-harbor-stop="tower">01 灯塔</a>
+        <a href="#town" data-harbor-stop="town">02 小镇</a>
+        <a href="#pier" data-harbor-stop="pier">03 码头</a>
+        <a href="#contact" data-harbor-stop="post" aria-controls="contact">04 邮筒</a>
+        <a href="#tech" data-harbor-stop="forest" aria-label="05 松林拆解台 · 技术揭秘">05 森林</a>
+      </nav>
+      <section class="harbor-bench" id="harbor-bench" aria-labelledby="bench-title" hidden>
+        <header><h2 id="bench-title" tabindex="-1">松林拆解台</h2><button type="button" id="bench-close">收起图纸</button></header>
+        <nav aria-label="技术揭秘图纸">
+          <a href="#tech-visual"><span aria-hidden="true">01</span> 画面怎么做</a>
+          <a href="#tech-interaction"><span aria-hidden="true">02</span> 交互怎么接</a>
+          <a href="#tech-data"><span aria-hidden="true">03</span> 数据怎么来</a>
+        </nav>
+      </section>
+      <article class="bench-paper" id="bench-paper" aria-labelledby="bench-paper-title" hidden>
+        <header><span id="bench-paper-number"></span><button type="button" id="bench-paper-close">← 返回卷轴</button></header>
+        <h2 id="bench-paper-title" tabindex="-1"></h2>
+        <dl id="bench-paper-notes"></dl>
+      </article>
+      <template id="bench-notes-visual">
+          <div><dt>01 地面印刷</dt><dd>先在纸面印下潮线、礁石和小路，几层不同颜色的岸线叠出浅滩。</dd></div>
+          <div><dt>02 剪裁折叠</dt><dd>灯塔把厚纸沿折痕围起来，松树由两张剪好的纸片交叉插接。开门时，门板绕纸铰链转动。</dd></div>
+          <div><dt>03 灯光与镜头</dt><dd>Three.js 用侧光照出纸板的边缘和阴影；镜头移动时，清晰区域跟着当前地标走，保留微缩模型的景深。</dd></div>
+      </template>
+      <template id="bench-notes-interaction">
+          <div><dt>01 定位点击</dt><dd>首页把点击位置交给 Three.js，用射线判断点中了哪个地标；点到卷轴时，再根据落点在纸面上的位置确定章节。</dd></div>
+          <div><dt>02 场景交接</dt><dd>3D 场景回报章节编号，首页让镜头推近，再从对应位置展开可阅读的正文。</dd></div>
+          <div><dt>03 原路返回</dt><dd>章节记录在网址的片段里，浏览器返回键也能退回卷轴。键盘可通过文字目录进入同一章。</dd></div>
+      </template>
+      <template id="bench-notes-data">
+          <div><dt>01 编辑与保存</dt><dd>站点内容由 SQLite 保存，Vue 3 后台提供编辑界面，Express 提供公开接口。</dd></div>
+          <div><dt>02 先读本地</dt><dd>拆解台的图纸随首页一起加载，离线也能阅读；独立的技术页可从接口加载补充章节。</dd></div>
+          <div><dt>03 浏览器内计算</dt><dd>编码解析、Excel 合并和拼豆图纸等工具可以直接在浏览器里处理输入。</dd></div>
+      </template>
+      <section id="contact" class="harbor-directory" aria-labelledby="post-title" hidden>
+          <div class="postcard">
+            <div class="postcard-heading"><h2 id="post-title">写给纸盒人</h2><span class="postcard-stamp" aria-hidden="true">✉</span><button type="button" data-stop-close aria-label="收起明信片">×</button></div>
+            <a id="post-mail" href="mailto:whj1008611@gmail.com">whj1008611@gmail.com</a>
+            <div class="postcard-actions">
+              <a class="btn btn-primary" id="post-write" href="mailto:whj1008611@gmail.com">写邮件 ↗</a>
+              <button class="btn btn-ghost" type="button" id="post-copy">复制邮箱</button>
+              <a class="btn btn-ghost" id="post-steam" href="https://steamcommunity.com/profiles/76561198965005221/" target="_blank" rel="noopener noreferrer">Steam ↗</a>
             </div>
-            <span class="ci-arrow"><i class="fas fa-chevron-right"></i></span>
-          </a>
-          <a href="https://steamcommunity.com/profiles/76561198965005221/" target="_blank" class="contact-item">
-            <div class="ci-icon steam"><i class="fab fa-steam"></i></div>
-            <div class="ci-info">
-              <div class="ci-label">Steam</div>
-              <div class="ci-value">来联机吧</div>
-            </div>
-            <span class="ci-arrow"><i class="fas fa-chevron-right"></i></span>
-          </a>
-        </div>
-      </div>
+            <p id="post-status" role="status"></p>
+          </div>
+      </section>
     </section>
 
+    <section class="harbor-room" id="harbor-room" aria-labelledby="harbor-room-title" hidden>
+      <header class="harbor-room-bar">
+        <button type="button" class="btn btn-ghost" id="harbor-room-exit">← 返回海岸</button>
+        <h1 id="harbor-room-title" tabindex="-1"></h1>
+        <nav id="harbor-room-links" aria-label="室内目录"></nav>
+      </header>
+      <iframe id="harbor-room-content" title="建筑内的内容" allow="fullscreen" allowfullscreen></iframe>
+    </section>
   </main>
 
   <!-- ====== 页脚 ====== -->
-  <footer class="site-footer">
-    <p>&copy; <span id="cyear"></span> <span class="footer-heart">♦</span> 纸盒人. Built with <span class="footer-heart">❤</span> and ☕</p>
-  </footer>
-
-  <!-- ====== 弹窗（邮箱） ====== -->
-  <div id="dialogOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);z-index:300;align-items:center;justify-content:center;"
-       onclick="if(event.target===this)closeDialog()">
-    <div style="background:var(--bg-card);border:1px solid var(--border-glass);border-radius:var(--radius-lg);padding:32px;max-width:400px;width:90%;backdrop-filter:blur(20px);box-shadow:var(--shadow-card);">
-      <h3 style="font-size:1.2rem;font-weight:700;margin-bottom:16px;color:var(--primary);">📬 我的邮箱</h3>
-      <p style="color:var(--text-secondary);margin-bottom:16px;font-size:0.9rem;">点击复制邮箱地址：</p>
-      <div style="display:flex;align-items:center;gap:8px;background:var(--bg-glass);border:1px solid var(--border-glass);border-radius:var(--radius-md);padding:12px 16px;margin-bottom:16px;">
-        <code id="emailDisplay" style="flex:1;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:0.9rem;">whj1008611@gmail.com</code>
-        <button onclick="copyEmail()" style="background:var(--gradient-primary);border:none;color:#fff;padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;font-size:0.82rem;font-weight:600;transition:opacity var(--transition-fast);">复制</button>
+  <footer class="site-footer paper-colophon">
+    <div class="coast-colophon-inner">
+      <div class="coast-signature">
+        <svg class="coast-imprint" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+          <path fill="currentColor" d="m20 5 7 6H13zm-4 8h8l3 15H13z"/>
+          <path d="M17 18h6m-7 5h8" stroke="var(--home-paper)" stroke-width="2"/>
+          <path d="M7 32q4-3 8 0t8 0 8 0m-21 4q4-2 8 0t8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <div class="coast-credit">
+          <p class="coast-copyright">&copy; <span id="cyear"></span> 纸盒人</p>
+          <p id="post-footer-note">Built with <span class="coast-heart">&#10084;</span> and &#9749;</p>
+        </div>
       </div>
-      <button onclick="closeDialog()" style="width:100%;padding:10px;border-radius:var(--radius-md);border:1px solid var(--border-glass);background:var(--bg-glass);color:var(--text-secondary);cursor:pointer;font-size:0.9rem;transition:all var(--transition-fast);">关闭</button>
+      <a class="btn btn-ghost" href="#tool-harbor"><span aria-hidden="true">↑</span> 返回海岸</a>
     </div>
-  </div>
+  </footer>
 
   <!-- ====== Scripts ====== -->
   <script>
-    // 导航栏滚动效果
-    const navbar = document.getElementById('navbar');
-    let lastScroll = 0;
-
-    window.addEventListener('scroll', () => {
-      const y = window.scrollY;
-      if (y > 40) {
-        navbar.classList.add('scrolled');
-      } else {
-        navbar.classList.remove('scrolled');
+    const postMail = document.getElementById('post-mail');
+    const postStatus = document.getElementById('post-status');
+    document.getElementById('post-copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(postMail.textContent);
+        postStatus.textContent = '邮箱已复制';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(postMail);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        postStatus.textContent = '邮箱已选中，可以手动复制';
       }
-      lastScroll = y;
-    }, { passive: true });
-
-    // 移动端菜单
-    const navToggle = document.getElementById('navToggle');
-    const mobileOverlay = document.getElementById('mobileOverlay');
-    const mobilePanel = document.getElementById('mobilePanel');
-    const mobileClose = document.getElementById('mobileClose');
-
-    function openMobileMenu() {
-      mobileOverlay.classList.add('open');
-      mobilePanel.classList.add('open');
-      navToggle.setAttribute('aria-expanded', 'true');
-      document.body.style.overflow = 'hidden';
-      mobileClose.focus();
-    }
-
-    function closeMobileMenu() {
-      mobileOverlay.classList.remove('open');
-      mobilePanel.classList.remove('open');
-      navToggle.setAttribute('aria-expanded', 'false');
-      document.body.style.overflow = '';
-      navToggle.focus({ preventScroll: true });
-    }
-
-    navToggle.addEventListener('click', openMobileMenu);
-    mobileClose.addEventListener('click', closeMobileMenu);
-    mobileOverlay.addEventListener('click', (e) => {
-      if (e.target === mobileOverlay) closeMobileMenu();
     });
-
-    // 移动端菜单内点击链接后关闭
-    mobilePanel.querySelectorAll('a').forEach(a => {
-      a.addEventListener('click', closeMobileMenu);
-    });
-
-    // 滚动进入动画 (Intersection Observer)
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-
-    document.querySelectorAll('.fade-in-up, .fade-in').forEach(el => {
-      observer.observe(el);
-    });
-
-    // 弹窗系统
-    const dialogOverlay = document.getElementById('dialogOverlay');
-
-    function showEmailDialog() {
-      dialogOverlay.style.display = 'flex';
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeDialog() {
-      dialogOverlay.style.display = 'none';
-      document.body.style.overflow = '';
-    }
-
-    function copyEmail() {
-      const email = 'whj1008611@gmail.com';
-      navigator.clipboard.writeText(email).then(() => {
-        const btn = document.querySelector('#dialogOverlay button');
-        const orig = btn.textContent;
-        btn.textContent = '✓ 已复制';
-        btn.style.background = 'linear-gradient(135deg,#22c55e,#16a34a)';
-        setTimeout(() => {
-          btn.textContent = orig;
-          btn.style.background = '';
-        }, 2000);
-      });
-    }
   </script>
   <script src="theme.js"></script>
+  <script src="paper-motion.js" defer></script>
+  <script src="tool-harbor.js" defer></script>
   <script>
 // ═══════════════════════════════════════════════
 // 与后台管理系统联动 — 从 API 动态加载数据
@@ -788,87 +245,23 @@
       if (hl && m.hero_title) hl.textContent = m.hero_title;
       var sub = document.querySelector('.hero-sub');
       if (sub && m.hero_subtitle) sub.textContent = m.hero_subtitle;
-      var logo = document.querySelector('.box-brand-name');
-      if (logo && m.site_name) logo.textContent = m.site_name;
-      if (m.contact_email) {
-        var ev = document.querySelector('#emailContact .ci-value');
-        if (ev) ev.textContent = m.contact_email;
-        var ed = document.getElementById('emailDisplay');
-        if (ed) ed.textContent = m.contact_email;
-      }
-      if (m.contact_steam) {
-        var sl = document.querySelector('.contact-item[href*="steam"]');
-        if (sl) sl.href = m.contact_steam;
-      }
-      var fp = document.querySelector('.site-footer p');
-      if (fp && m.footer_text) {
-        var yr = (document.getElementById('cyear') || {}).textContent || new Date().getFullYear();
-        fp.innerHTML = '&copy; <span id="cyear">' + yr + '</span> <span class="footer-heart">♦</span> 纸盒人. ' + m.footer_text;
-      }
+       if (typeof m.contact_email === 'string' && m.contact_email.trim()) {
+         const address = m.contact_email.trim();
+         const mailto = 'mailto:' + encodeURIComponent(address).replace('%40', '@');
+         postMail.textContent = address;
+         postMail.href = mailto;
+         document.getElementById('post-write').href = mailto;
+       }
+       if (typeof m.contact_steam === 'string') {
+         try {
+           const steam = new URL(m.contact_steam);
+           if (steam.protocol === 'https:') document.getElementById('post-steam').href = steam.href;
+         } catch { /* Keep the default profile link. */ }
+       }
+       if (typeof m.footer_text === 'string') document.getElementById('post-footer-note').textContent = m.footer_text;
     })
     .catch(function() { /* 保持已有内容 */ });
 
-  // ── 工具卡片 ──
-  fetch(API + '/tools')
-    .then(function(r) { return r.json(); })
-    .then(function(arr) {
-      if (!Array.isArray(arr) || !arr.length) return;
-      var grid = document.querySelector('.tools-grid');
-      var workPaths = new Set(Array.from(document.querySelectorAll('.works-grid .work-card'), function(card) {
-        return new URL(card.href).pathname.replace(/\/index\.html$/, '/');
-      }));
-      var cards = document.createDocumentFragment();
-      var iconMap = {
-        barcode:'fa-barcode', 'file-excel':'fa-file-excel', utensils:'fa-utensils',
-        globe:'fa-globe', code:'fa-code', link:'fa-link',
-        robot:'fa-robot', brain:'fa-brain', 'paint-brush':'fa-paint-brush',
-        'mobile-alt':'fa-mobile-alt', cube:'fa-cube', bolt:'fa-bolt',
-        tools:'fa-tools', 'chart-bar':'fa-chart-bar', truck:'fa-truck',
-        gavel:'fa-gavel', user:'fa-user', envelope:'fa-envelope',
-        steam:'fa-steam', github:'fa-github', star:'fa-star'
-      };
-      arr.forEach(function(t) {
-        if (!t || typeof t.title !== 'string' || !t.title.trim() || typeof t.url !== 'string' || !t.url.trim()) return;
-        var url;
-        try { url = new URL(t.url, document.baseURI); } catch (e) { return; }
-        if (!['http:', 'https:'].includes(url.protocol) && !(location.protocol === 'file:' && url.protocol === 'file:')) return;
-        var path = url.pathname.replace(/\/index\.html$/, '/');
-        if (url.origin === location.origin && workPaths.has(path)) return;
-        var ic = Object.hasOwn(iconMap, t.icon) ? iconMap[t.icon] : 'fa-link';
-        var c = document.createElement('a');
-        c.href = url.href;
-        c.className = 'tool-card glass-card paper-tool';
-        c.innerHTML = '<div class="card-icon"><i class="fas ' + ic + '"></i></div>'
-          + '<h3>' + escHtml(t.title) + '</h3>'
-          + '<p>' + escHtml(t.description || '') + '</p>'
-          + '<span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>';
-        cards.appendChild(c);
-      });
-      if (cards.childElementCount) grid.replaceChildren(cards);
-    })
-    .catch(function() { /* 保持已有卡片 */ });
-
-  function escHtml(s) {
-    var d = document.createElement('div');
-    d.textContent = s;
-    return d.innerHTML;
-  }
-
-  // 邮箱复制函数改用动态邮箱
-  window.copyEmail = function() {
-    var email = (document.getElementById('emailDisplay') || {}).textContent || 'whj1008611@gmail.com';
-    navigator.clipboard.writeText(email).then(function() {
-      var btn = document.querySelector('#dialogOverlay button');
-      if (!btn) return;
-      var orig = btn.textContent;
-      btn.textContent = '✓ 已复制';
-      btn.style.background = 'linear-gradient(135deg,#22c55e,#16a34a)';
-      setTimeout(function() {
-        btn.textContent = orig;
-        btn.style.background = '';
-      }, 2000);
-    });
-  };
 })();
   </script>
 </body>
