@@ -117,7 +117,7 @@ body:not(:has(> .harbor-scene[data-scene='fallback'])) .harbor-bench {display:no
 }
 .harbor-room[data-building='tower'] #harbor-room-exit:hover {background:#395653}
 .harbor-room[data-building='tower'] nav {
-  grid-column:1 / -1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+  grid-column:1 / -1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;
   padding-top:9px;border-top:1px solid #ffffff35;
 }
 .harbor-room[data-building='tower'] nav a {
@@ -136,7 +136,7 @@ body:not(:has(> .harbor-scene[data-scene='fallback'])) .harbor-bench {display:no
 @media(max-width:760px){
   .harbor-room[data-building='tower'] {padding-top:clamp(76px,15svh,126px)}
   .harbor-room[data-building='tower'] nav {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .harbor-room[data-building='tower'] nav a:first-child {grid-column:1 / -1}
+  .harbor-room[data-building='tower'] nav a:is(:first-child,:last-child) {grid-column:1 / -1}
 }
 .harbor-room[data-building='town'] {gap:0}
 .harbor-room[data-building='town'] .harbor-room-bar {

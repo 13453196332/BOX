@@ -25,6 +25,7 @@
     '#excel': ['tower','Excel 数据合并','Excel.html'],
     '#food': ['tower','今天吃什么','FortuneTeller.html'],
     '#perler': ['tower','拼豆图纸生成器','perler.html'],
+    '#life-weeks': ['tower','人生 4000 周','life-weeks.html'],
     '#town': ['town','个人档案','about.html'],
     '#tech': ['forest','技术揭秘','tech-overview.html'],
     '#tech-visual': ['forest','画面怎么做','tech-overview.html','#visual'],

@@ -63,7 +63,7 @@
   const town = ['about.html', 'tech-overview.html', 'new3D.html'].includes(page);
   const tools = ['tools.html', 'Excel.html', 'FortuneTeller.html', 'parse.html', 'perler.html'].includes(page);
   const works = page === 'works.html';
-  if ((town || tools || works) && parent !== window && new URLSearchParams(location.search).get('harbor') === 'room') {
+  if ((town || tools || works || page === 'life-weeks.html') && parent !== window && new URLSearchParams(location.search).get('harbor') === 'room') {
     document.body.classList.add('harbor-room-embedded');
     addEventListener('message', event => {
       if (event.source !== parent || event.data?.type !== 'harbor:theme') return;
@@ -76,7 +76,7 @@
       const url = new URL(link.href);
       const base = new URL('.',location.href);
       if (url.protocol !== base.protocol || url.host !== base.host || url.pathname === location.pathname) return;
-      const known = ['index.html','works.html','about.html','tech-overview.html','new3D.html','tools.html','parse.html','Excel.html','FortuneTeller.html','perler.html','cinderwatch/index.html'];
+      const known = ['index.html','works.html','about.html','tech-overview.html','new3D.html','tools.html','parse.html','Excel.html','FortuneTeller.html','perler.html','life-weeks.html','cinderwatch/index.html'];
       if (!known.some(path => new URL(path,base).pathname === url.pathname)) return;
       event.preventDefault();
       parent.postMessage({type:'harbor:open',href:url.href},'*');

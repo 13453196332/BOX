@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="把人生画成每格一周的纸上周历。">
+  <title>人生 4000 周 · 纸盒人</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="life-weeks.css">
+  <script src="theme.js" defer></script>
+  <script src="paper-motion.js" defer></script>
+  <script src="life-weeks.js" defer></script>
+</head>
+<body class="life-page">
+  <main class="life-sheet">
+    <a class="life-back" href="index.html#lighthouse">← 返回工具灯台</a>
+    <header class="life-heading">
+      <h1>人生 <span>4000</span> 周</h1>
+      <p>就算活到 80 岁，人生也只有大约 4000 个星期。</p>
+    </header>
+    <form class="life-form" id="life-form">
+      <fieldset>
+        <legend>出生日期</legend>
+        <div class="life-fields">
+          <select id="birth-year" aria-label="出生年份" required></select>
+          <select id="birth-month" aria-label="出生月份" required></select>
+          <select id="birth-day" aria-label="出生日期中的日" required></select>
+          <button type="submit">绘制我的周历</button>
+        </div>
+      </fieldset>
+      <p class="life-error" id="life-error" role="alert"></p>
+    </form>
+    <section id="life-result" aria-label="周历计算结果" hidden>
+      <dl class="life-stats" aria-live="polite">
+        <div><dt>已度过</dt><dd><strong id="past-weeks"></strong> 周</dd></div>
+        <div><dt>剩余</dt><dd><strong id="future-weeks"></strong> 周</dd></div>
+        <div><dt>已度过比例</dt><dd><strong id="life-percent"></strong></dd></div>
+      </dl>
+      <p class="life-note" id="life-note" hidden>已超过周历的 80 年范围，格子已全部填满。</p>
+      <figure class="life-chart" aria-labelledby="life-caption">
+        <figcaption id="life-caption">
+          <span>一格一周 · 每行 52 周</span>
+          <span class="life-legend" role="group" aria-label="突出显示周数">
+            <button type="button" data-view="all" aria-pressed="true">全部</button>
+            <button type="button" data-view="past" aria-pressed="false">已度过</button>
+            <button type="button" data-view="future" aria-pressed="false">未来</button>
+          </span>
+        </figcaption>
+        <div class="life-replay-bar">
+          <button type="button" id="life-replay">回放已度过的时间</button>
+          <span id="life-replay-progress" aria-hidden="true"></span>
+          <span id="life-replay-status" role="status"></span>
+        </div>
+        <p class="life-scale">十年，大约就是这 10 行。</p>
+        <div id="life-grid" class="life-grid" aria-hidden="true"></div>
+      </figure>
+    </section>
+    <p class="life-reflection">不要一直等待以后，当下就是人生。</p>
+  </main>
+</body>
+</html>
