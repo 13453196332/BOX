@@ -146,13 +146,12 @@
   </main>
   <footer class="site-footer"><p>© <span id="cyear"></span> 纸盒人</p></footer>
   <script src="theme.js"></script>
+  <script src="public-data.js"></script>
   <script src="paper-motion.js" defer></script>
   <script>
 (() => {
-const API = 'https://zhirbox-admin-node-production.up.railway.app/api/public';
   // ── 工具卡片 ──
-  fetch(API + '/tools')
-    .then(function(r) { return r.json(); })
+  loadPublicData('tools')
     .then(function(arr) {
       if (!Array.isArray(arr) || !arr.length) return;
       var grid = document.querySelector('.tools-grid');

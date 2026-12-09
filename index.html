@@ -224,6 +224,7 @@
     });
   </script>
   <script src="theme.js"></script>
+  <script src="public-data.js"></script>
   <script src="paper-motion.js" defer></script>
   <script src="tool-harbor.js" defer></script>
   <script>
@@ -232,12 +233,9 @@
 // ═══════════════════════════════════════════════
 (function() {
   'use strict';
-  // ⚠️ 部署后改为你的 Railway 地址，例如 https://xxx.up.railway.app/api/public
-  var API = 'https://zhirbox-admin-node-production.up.railway.app/api/public';
 
   // ── 站点配置：Hero / 联系方式 / 页脚 ──
-  fetch(API + '/site-config')
-    .then(function(r) { return r.json(); })
+  loadPublicData('site-config')
     .then(function(m) {
       var badge = document.querySelector('.hero-badge');
       if (badge && m.hero_badge) badge.textContent = m.hero_badge;

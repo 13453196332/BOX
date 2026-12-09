@@ -1013,6 +1013,7 @@
 
   </script>
   <script src="theme.js"></script>
+  <script src="public-data.js"></script>
   <script src="paper-motion.js" defer></script>
   <script>
 // ═══════════════════════════════════════════════
@@ -1020,8 +1021,6 @@
 // ═══════════════════════════════════════════════
 (function() {
   'use strict';
-  // ⚠️ 部署后改为你的 Railway 地址，例如 https://xxx.up.railway.app/api/public
-  var API = 'https://zhirbox-admin-node-production.up.railway.app/api/public';
 
   function escHtml(s) {
     var d = document.createElement('div');
@@ -1036,8 +1035,7 @@
   }
 
   // ── 技能列表 ──
-  fetch(API + '/skills')
-    .then(function(r) { return r.json(); })
+  loadPublicData('skills')
     .then(function(arr) {
       if (!arr || !arr.length) return;
       var grid = document.querySelector('.skills-grid');
@@ -1057,8 +1055,7 @@
     .catch(function() { /* 保持已有技能 */ });
 
   // ── 工作经历 ──
-  fetch(API + '/work-experiences')
-    .then(function(r) { return r.json(); })
+  loadPublicData('work-experiences')
     .then(function(arr) {
       if (!Array.isArray(arr) || !arr.length) return;
       var files = document.querySelector('.experience-files');
@@ -1085,8 +1082,7 @@
     .catch(function() { /* 保持已有经历 */ });
 
   // ── 项目经历 ──
-  fetch(API + '/projects')
-    .then(function(r) { return r.json(); })
+  loadPublicData('projects')
     .then(function(arr) {
       if (!arr || !arr.length) return;
       var grid = document.querySelector('.project-grid');
