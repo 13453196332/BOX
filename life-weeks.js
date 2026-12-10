@@ -12,6 +12,46 @@
   const error = document.getElementById('life-error');
   const result = document.getElementById('life-result');
   const grid = document.getElementById('life-grid');
+  const weekTip = document.getElementById('life-week-tip');
+  const weekLabel = weekTip.querySelector('strong');
+  const weekRange = weekTip.querySelector('span');
+  const formatDate = new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC',
+  });
+  let gridBirthDate;
+  let hoveredCell;
+
+  function hideWeekTip() {
+    weekTip.hidden = true;
+    hoveredCell = null;
+  }
+
+  grid.addEventListener('pointerover', event => {
+    const cell = event.target.closest('.life-cell');
+    if (event.pointerType === 'touch' || !cell) {
+      hideWeekTip();
+      return;
+    }
+    if (cell === hoveredCell) return;
+    hoveredCell = cell;
+    const index = Number(cell.dataset.week);
+    const start = gridBirthDate + index * millisecondsPerWeek;
+    const end = start + 6 * (millisecondsPerWeek / 7);
+    weekLabel.textContent = `第 ${formatCount.format(index + 1)} 周`;
+    weekRange.textContent = `${formatDate.format(start)} 至 ${formatDate.format(end)}`;
+    weekTip.hidden = false;
+
+    const { width, height } = weekTip.getBoundingClientRect();
+    const edge = 8;
+    const left = Math.max(edge, Math.min(event.clientX + 12, document.documentElement.clientWidth - width - edge));
+    const below = event.clientY + 12;
+    const top = below + height <= innerHeight - edge ? below : Math.max(edge, event.clientY - height - 12);
+    weekTip.style.left = `${left}px`;
+    weekTip.style.top = `${top}px`;
+  });
+  grid.addEventListener('pointerleave', hideWeekTip);
+  addEventListener('scroll', hideWeekTip, { passive: true });
+  addEventListener('resize', hideWeekTip);
   const replayButton = document.getElementById('life-replay');
   const replayProgress = document.getElementById('life-replay-progress');
   const replayStatus = document.getElementById('life-replay-status');
@@ -82,7 +122,8 @@
     const firstPhase = first * 95;
     const duration = filledWeeks <= first ? firstPhase : 4400;
     function tick(now) {
-      const time = now - started;
+      // The first animation frame can carry a timestamp from before the click handler ran.
+      const time = Math.max(0, now - started);
       if (time >= duration) { finishReplay(); return; }
       const progress = Math.max(0, (time - firstPhase) / (duration - firstPhase || 1));
       const weeks = time < firstPhase ? Math.floor(time / 95) : first + (filledWeeks - first) * progress ** 2;
@@ -116,7 +157,9 @@
       for (let week = 0; week < weeksPerYear; week++) {
         const cell = document.createElement('span');
         cell.className = 'life-cell';
-        if (year * weeksPerYear + week < filledWeeks) cell.classList.add('is-past');
+        const index = year * weeksPerYear + week;
+        cell.dataset.week = index;
+        if (index < filledWeeks) cell.classList.add('is-past');
         row.append(cell);
       }
       rows.append(row);
@@ -167,6 +210,8 @@
     filledWeeks = filled;
     replayButton.textContent = '回放已度过的时间';
     replayStatus.textContent = '';
+    hideWeekTip();
+    gridBirthDate = birthDate;
     renderGrid(filled);
     result.hidden = false;
   });

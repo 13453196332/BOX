@@ -134,6 +134,23 @@
 .life-row.is-replay-current { outline: 1px solid var(--edge); outline-offset: 1px; }
 .life-cell { height: clamp(4px, 1vw, 10px); border-radius: 1px; background: var(--future); }
 .life-cell.is-past { background: var(--past); }
+.life-week-tip {
+  position: fixed;
+  z-index: 20;
+  max-width: calc(100vw - 16px);
+  padding: 6px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: #faf3e3;
+  color: var(--ink);
+  box-shadow: 0 2px #867454;
+  font-size: .8rem;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.life-week-tip strong,
+.life-week-tip span { display: block; }
+.life-week-tip strong { color: var(--accent); }
 .life-cell.is-today { background: #cf9462; outline: 1px solid var(--accent); outline-offset: 1px; z-index: 1; }
 .life-row { scroll-margin-block: 72px 24px; }
 .life-grid[data-view='past'] .life-cell:not(.is-past),
