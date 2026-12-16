@@ -146,6 +146,12 @@
           <p>输入出生日期，把已度过和剩余的时间画成一张周历。</p>
           <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
         </a>
+        <a href="scan-demo/index.html" class="tool-card glass-card paper-tool" id="scan-demo-card">
+          <div class="card-icon"><i class="fas fa-file-lines" aria-hidden="true"></i></div>
+          <h3>文档扫描</h3>
+          <p>把斜拍照片拉正、去阴影，再合成多页 PDF。照片不上传。</p>
+          <span class="card-arrow">打开工具 <i class="fas fa-arrow-right"></i></span>
+        </a>
       </div>
     </section>
 
@@ -190,12 +196,16 @@
         cards.appendChild(c);
       });
       if (cards.childElementCount) {
-        var localCard = document.getElementById('life-weeks-card');
-        var hasLifeWeeks = [...cards.children].some(function(card) {
-          var target = new URL(card.href);
-          return target.origin === location.origin && target.pathname === new URL(localCard.href).pathname;
+        ['life-weeks-card', 'scan-demo-card'].forEach(function(id) {
+          var localCard = document.getElementById(id);
+          var localURL = new URL(localCard.href);
+          var normalized = function(url) { return url.pathname.replace(/\/index\.html$/, '/'); };
+          var match = [...cards.children].find(function(card) {
+            var target = new URL(card.href);
+            return target.origin === localURL.origin && normalized(target) === normalized(localURL);
+          });
+          if (!match) cards.append(localCard);
         });
-        if (!hasLifeWeeks) cards.append(localCard);
         grid.replaceChildren(cards);
       }
     })

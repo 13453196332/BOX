@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="免费在线文档扫描：页面拉正、阴影淡化和多页 PDF 导出，照片不上传。">
+  <title>文档扫描实验室 — 纸盒人</title>
+  <link rel="icon" href="../box-mark.png" type="image/png">
+  <link rel="stylesheet" href="scan.css">
+  <script src="core.js" defer></script>
+  <script src="scan.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="wrap top-inner">
+    <a class="back" href="../tools.html">← 纸盒人 · 实用工具</a>
+    <span class="private"><i></i> 仅在本机处理</span>
+  </div></header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <div><p class="eyebrow">BOX LAB / DOCUMENT SCAN</p><h1 id="title">文档扫描<span>实验室</span></h1>
+      <p class="summary">裁边、拉正、淡化阴影，把多张纸质文档照片合成 PDF。</p></div>
+      <div class="intro-note"><b>01</b> 导入 <b>02</b> 校正 <b>03</b> 导出</div>
+    </section>
+
+    <section class="ingest" id="drop-zone" aria-label="导入文档照片">
+      <div class="ingest-label"><span class="scan-icon" aria-hidden="true">▤</span><div><strong>导入照片</strong><small>也可以拖入多张 JPG、PNG 或 WebP</small></div></div>
+      <div class="actions">
+        <button id="example" type="button">查看示例</button>
+        <button id="take-photo" type="button">拍照</button>
+        <button id="choose" class="primary" type="button">＋ 选择图片</button>
+      </div>
+      <input id="files" hidden type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
+      <input id="camera" hidden type="file" accept="image/*" capture="environment">
+    </section>
+
+    <p id="status" class="status" role="status">正在打开示例…</p>
+    <div id="workbench" class="workbench" hidden>
+      <section class="panel" aria-labelledby="original-heading">
+        <header class="panel-head"><div><span class="eyebrow">01 / INPUT</span><h2 id="original-heading">原始照片</h2></div>
+          <button id="auto" type="button" title="重新自动识别纸张边缘">重新识别</button></header>
+        <div id="photo-stage" class="stage"><div id="crop" class="crop">
+          <canvas id="source" role="img" aria-label="原始照片"></canvas>
+          <svg id="outline" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="shade" fill-rule="evenodd"/><polygon id="polygon"/></svg>
+          <button class="corner" type="button" aria-label="左上角，可用方向键调整"></button>
+          <button class="corner" type="button" aria-label="右上角，可用方向键调整"></button>
+          <button class="corner" type="button" aria-label="右下角，可用方向键调整"></button>
+          <button class="corner" type="button" aria-label="左下角，可用方向键调整"></button>
+        </div></div>
+        <p class="hint">拖动四个角，让边框贴住纸张；也可以用方向键微调。</p>
+      </section>
+      <section class="panel result" aria-labelledby="preview-heading">
+        <header class="panel-head"><div><span class="eyebrow">02 / OUTPUT</span><h2 id="preview-heading">扫描预览</h2></div>
+          <button type="button" id="zoom">放大看字</button></header>
+        <div class="stage preview-stage"><canvas id="preview" role="img" aria-label="拉正后的扫描预览"></canvas></div>
+        <div class="modebar" role="group" aria-label="增强模式">
+          <button type="button" data-mode="color-doc" aria-pressed="true">彩色文档</button>
+          <button type="button" data-mode="document" aria-pressed="false">白底黑字</button>
+          <button type="button" data-mode="color" aria-pressed="false">保留彩色</button>
+          <button type="button" data-mode="bw" aria-pressed="false">纯黑白</button>
+          <button type="button" data-mode="original" aria-pressed="false">仅拉正</button>
+        </div>
+        <p id="color-doc-hint" class="hint">去除贴边暗背景、增白纸底，保留彩色文字和照片。若误擦到页边内容，可切换「保留彩色」。</p>
+        <label class="strength"><input type="checkbox" id="hd" checked>自动高清（全部页面）</label>
+        <p class="hint" id="hd-hint">增强小字边缘，导出时最多放大 2 倍。「仅拉正」保留原始效果。</p>
+        <label class="strength" id="strength-control">字迹加深
+          <input id="strength" type="range" min="0" max="100" value="75">
+          <output id="level" for="strength">75%</output>
+        </label>
+        <fieldset id="bend-tools">
+          <legend>弯曲校正</legend>
+          <div class="actions">
+            <button type="button" id="straighten">自动拉直字行</button>
+            <select id="shape" aria-label="校正方式">
+              <option value="default">跟随增强模式</option>
+              <option value="off">关闭校正</option>
+              <option value="auto" disabled>已自动拉直</option>
+              <option value="curve">手调弧面</option>
+              <option value="fold">手调折痕</option>
+            </select>
+            <select id="axis" aria-label="拉直方向" hidden>
+              <option value="y">上下拉直</option><option value="x">左右拉直</option>
+            </select>
+          </div>
+          <div id="bend-manual" hidden>
+            <label class="strength">弯折位置<input id="position" type="range" min="5" max="95" value="50"><output for="position" id="where"></output></label>
+            <label class="strength">校正幅度<input id="amount" type="range" min="-150" max="150" value="0"><output for="amount" id="how-much"></output></label>
+          </div>
+          <p id="bend-note" class="hint" role="status"></p>
+        </fieldset>
+      </section>
+    </div>
+    <dialog id="detail" aria-label="放大查看扫描件">
+      <header class="panel-head"><span id="page-size" class="dimensions"></span><button id="close-detail" type="button">关闭</button></header>
+      <div class="detail-scroll"><canvas id="large-preview"></canvas></div>
+    </dialog>
+
+    <section class="output panel" aria-labelledby="pages-heading">
+      <div class="output-head"><div><span class="eyebrow">03 / EXPORT</span><h2 id="pages-heading">页面 <span id="count">0 页</span></h2></div>
+         <button id="export" class="primary" type="button" disabled>↓ 导出 PDF</button></div>
+      <div id="page-controls" class="page-controls" hidden>
+        <div id="pages" class="pages" role="group" aria-label="页面列表"></div>
+        <div class="actions"><button id="earlier" type="button">前移</button><button id="later" type="button">后移</button><button id="remove" type="button">移除当前页</button></div>
+      </div>
+       <p class="hint">按页面顺序导出 A4 图片型 PDF。有彩色插图、红章或签字时，建议选择「保留彩色」。</p>
+    </section>
+    <noscript>启用 JavaScript 后才能在本机扫描照片。</noscript>
+  </main>
+  <footer class="wrap footer"><span>BOX LAB · 文档扫描 Demo</span><span>刷新或关闭页面后，不保留导入的照片。</span></footer>
+</body>
+</html>
