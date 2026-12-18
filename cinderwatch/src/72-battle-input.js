@@ -93,6 +93,7 @@ function createBattleInput(U, proj) {
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
       if (isBattleAction(e.target) && (k === ' ' || k === 'Enter' || k === 'Tab')) return;
+      if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && !e.altKey) { MAP_PICKER.open(); e.preventDefault(); return; }
       if (G.B?.bio.duel) {
         if (k === 'Escape') U.closeMenu();
         else if ((k === '1' || k === '2') && U.menu && !U.menu.pad.building) doBuild(U.menu.pad, Object.keys(DUEL_BUILDINGS)[+k - 1]);

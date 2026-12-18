@@ -9640,11 +9640,12 @@ function createBattleHUD(U, { proj, colors: COLR, plate, text, tw, wrap, hudGold
     const bars = (x, y) => { const u = zb / 18; c.fillStyle = COLR.tx; if (G.paused) { for (let i = 0; i < 4; i++) c.fillRect(Math.round(x + (6.5 + i * 1.5) * u), Math.round(y + (5 + i) * u), Math.ceil(1.5 * u), Math.round((8 - 2 * i) * u)); } else { c.fillRect(Math.round(x + 6 * u), Math.round(y + 5 * u), Math.round(2.2 * u), Math.round(8 * u)); c.fillRect(Math.round(x + 9.8 * u), Math.round(y + 5 * u), Math.round(2.2 * u), Math.round(8 * u)); } };
     const play = G.phase === 'play' || G.phase === 'defeat', rightW = 2 * zb + g3;
     const homeLabel = '返回主页', homeW = Math.max(zb, tw(homeLabel) + 2 * pad);
+    const mapLabel = '地图', mapW = Math.max(zb, tw(mapLabel) + 2 * pad), navW = mapW + g3 + homeW;
     let xl = 5 * s + iL;
     sq('pause', xl, zb, togglePause, G.paused ? '继续（P）' : '暂停（P）', bars, G.paused); xl += zb + g3;
     sq('speed', xl, zb, cycleSpeed, '倍速（Tab）', label(G.speed + 'x', G.speed > 1 ? COLR.amber : COLR.tx), G.speed > 1); xl += zb + g3;
     { const on = AU.ready && !AU.muted && (AU.musicVolume > 0 || AU.effectsVolume > 0), icn = on ? 'sound' : 'mute', k = Math.max(s, Math.floor(zb / 14)), [iw2, ih2] = PX.iconSize(icn), lbl = '声音设置', wl = iw2 * s + 3 * s + tw(lbl) + pad * 2;
-      const wide = !AU.ready && xl + wl + homeW + 3 * g3 + rightW + 5 * s + iR <= W;
+      const wide = !AU.ready && xl + wl + navW + 3 * g3 + rightW + 5 * s + iR <= W;
       sq('sound', xl, wide ? wl : zb, soundTap, '声音设置', (x, y) => { if (wide) { PX.icon(c, icn, x + pad, y + Math.round((zb - ih2 * s) / 2), s, .85); text(lbl, x + pad + iw2 * s + 3 * s, y + Math.round((zb - LH) / 2) + s, COLR.tx); } else PX.icon(c, icn, x + Math.round((zb - iw2 * k) / 2), y + Math.round((zb - ih2 * k) / 2), k, AU.ready ? 1 : .8); }, !AU.ready);
       xl += (wide ? wl : zb) + g3; }
     let xr = Wr - 5 * s - zb; const cur = camZoomNow();
@@ -9658,21 +9659,22 @@ function createBattleHUD(U, { proj, colors: COLR, plate, text, tw, wrap, hudGold
       follow = { id: 'follow', x: xf2, y: yf, w, h: hB, fn: () => { camReset(); sfx('uiClick', CAM.x, CAM.z, .6); }, hud: true }; U.hud.push(follow); if (hotF) U.hudHot = true; if (!fits) yUp = Math.min(yUp, yf - g3);
     }
     const rightLimit = follow?.y === yB + Math.round((zb - hB) / 2) ? follow.x : xr;
-    const homeFits = xl + homeW + g3 <= rightLimit;
-    const homeX = homeFits ? xl : 5 * s + iL;
-    let homeY = homeFits ? yB : yB - zb - g3;
-    if (!homeFits && follow && homeX + homeW + g3 > follow.x && homeY + zb > follow.y) {
-      homeY = Math.min(homeY, follow.y - zb - g3);
+    const navFits = xl + navW + g3 <= rightLimit;
+    const navX = navFits ? xl : 5 * s + iL;
+    let navY = navFits ? yB : yB - zb - g3;
+    if (!navFits && follow && navX + navW + g3 > follow.x && navY + zb > follow.y) {
+      navY = Math.min(navY, follow.y - zb - g3);
     }
-    sq('home', homeX, homeW, () => {
+    const navLabel = (label, w, color) => (x, y) => text(label, x + w / 2, y + Math.round((zb - LH) / 2) + s, color, { align: 'c' });
+    sq('map', navX, mapW, MAP_PICKER.open, null, navLabel(mapLabel, mapW, COLR.amber), false, navY);
+    sq('home', navX + mapW + g3, homeW, () => {
       if (window.parent !== window && new URLSearchParams(location.search).get('harbor') === 'game') {
         window.parent.postMessage({type:'harbor:battle-home'}, '*');
       } else {
         window.location.assign('../index.html');
       }
-    }, null,
-      (x, y) => text(homeLabel, x + homeW / 2, y + Math.round((zb - LH) / 2) + s, COLR.tx, { align: 'c' }), false, homeY);
-    if (!homeFits) yUp = Math.min(yUp, homeY - g3);
+    }, null, navLabel(homeLabel, homeW, COLR.tx), false, navY);
+    if (!navFits) yUp = Math.min(yUp, navY - g3);
     const cornersInUse = U.hud.slice(cornerStart).sort((a, b) => b.y - a.y);
     const previousLift = (U.heroDockLift || 0) * dpr;
     const dockElements = duel ? [duel.orders] : [];
@@ -9877,6 +9879,7 @@ function createBattleInput(U, proj) {
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
       if (isBattleAction(e.target) && (k === ' ' || k === 'Enter' || k === 'Tab')) return;
+      if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && !e.altKey) { MAP_PICKER.open(); e.preventDefault(); return; }
       if (G.B?.bio.duel) {
         if (k === 'Escape') U.closeMenu();
         else if ((k === '1' || k === '2') && U.menu && !U.menu.pad.building) doBuild(U.menu.pad, Object.keys(DUEL_BUILDINGS)[+k - 1]);
