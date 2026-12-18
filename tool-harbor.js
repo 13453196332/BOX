@@ -154,16 +154,18 @@
       return a;
     }));
     links.hidden = links.childElementCount < 2;
-    const childURL = new URL(entries[route][2],baseURL);
-    childURL.searchParams.set('harbor',route === '#game' ? 'game' : 'room');
+    const gameRoom = route === '#game';
+    const gameOnline = gameRoom && /^https?:$/.test(baseURL.protocol);
+    const childURL = new URL(gameOnline ? 'cinderwatch/play.html' : entries[route][2], baseURL);
+    childURL.searchParams.set('harbor',gameRoom ? 'game' : 'room');
     if (fragment || entries[route][3]) childURL.hash = fragment || entries[route][3];
     exit.textContent = id==='forest' ? '← 返回拆解台' : '← 返回海岸';
     stagedContent?.remove();
     stagedContent = undefined;
     const next = content.cloneNode(false);
     next.title = entries[route][1];
-    next.dataset.loading = '';
-    const keepCurrent = content.hasAttribute('src') && !content.hasAttribute('data-loading') &&
+    if (!gameRoom) next.dataset.loading = '';
+    const keepCurrent = !gameRoom && content.hasAttribute('src') && !content.hasAttribute('data-loading') &&
       (route === '#tech' || new URL(content.src).pathname.endsWith('/tech-overview.html'));
     next.addEventListener('load', () => {
       if (stagedContent === next) {

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>余烬守望-绍宋</title>
+<meta name="description" content="余烬守望-绍宋：一款支持自动指挥和玩家接管的三维等距塔防游戏。">
+<meta id="vp" name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#020308">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="余烬守望-绍宋">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23090b11'/%3E%3Cpath d='M7 2h2v2h1v2h1v2h1v3h-1v2H9v1H7v-1H5v-2H4V8h1V6h1V4h1z' fill='%23ff8a3c'/%3E%3Cpath d='M7 7h2v2h1v2H9v1H7v-1H6V9h1z' fill='%23ffe2a0'/%3E%3C/svg%3E">
+<!--
+Noto Sans SC
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+-->
+<style>
+@font-face{font-family:CinderwatchSC;font-style:normal;font-weight:600;src:url(./vendor/noto-sans-sc-600-subset.woff2) format('woff2')}
+html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;width:100%;height:100%;background:#020308;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hud{pointer-events:none}
+#hero-dock{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));top:var(--hero-rail-top,80px);bottom:var(--hero-rail-bottom,70px);display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;width:151px;pointer-events:none}
+#hero-dock [hidden]{display:none}
+#duel-ui{--duel-lift:0px}
+#duel-ui{position:fixed;inset:0;pointer-events:none;color:#f1ead9;font:600 13px/1.25 CinderwatchSC,"PingFang SC",sans-serif;z-index:1}
+.duel-header,.duel-orders,.duel-result{position:absolute;background:#121917ef;border:1px solid #617363;box-shadow:0 2px 0 #080c0a;pointer-events:auto}
+.duel-header{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 16px));box-sizing:border-box;display:grid;grid-template-columns:1fr auto 1fr;gap:6px;padding:7px 9px}
+.duel-camp{display:grid;grid-template-columns:minmax(0,1fr) 3ch;grid-template-rows:auto auto auto;align-items:center;gap:2px 4px;min-width:0}
+.duel-camp strong,.duel-camp small{grid-column:1/-1;white-space:nowrap}.duel-camp small{font-size:11px;color:#d0d9ce}.duel-camp.jin{text-align:right}
+.duel-camp progress{width:100%;height:6px;appearance:none;background:#29312c}.duel-camp progress::-webkit-progress-bar{background:#29312c}.duel-camp progress::-webkit-progress-value{background:#ea8a6f}.duel-camp.jin progress::-webkit-progress-value{background:#8ec6e7}.duel-camp output{text-align:right;font-variant-numeric:tabular-nums;font-size:11px}
+.duel-title{display:grid;align-content:center;gap:2px;text-align:center;color:#eed3a2}.duel-title output{font:600 12px ui-monospace,monospace;color:#b3c6b3}
+#duel-ui button{font:inherit;color:inherit;border:1px solid #657467;background:#222d26;min-height:30px;padding:3px 8px;white-space:nowrap;cursor:pointer}
+#duel-ui button:hover:not(:disabled),#duel-ui button:focus-visible,#duel-ui button[aria-pressed=true]{border-color:#f1c78b;background:#594736;color:#fff3d7}
+#duel-ui button:disabled{color:#a5aaa2;border-color:#444e47;cursor:default}
+.duel-orders{bottom:calc(12px + env(safe-area-inset-bottom,0px) + var(--duel-lift));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 8px;padding:4px;background:#11141dfa;border-color:#80633d}
+.duel-group{display:flex;gap:3px}.duel-reinforcements{color:#f0cd83;min-width:7ch;font-variant-numeric:tabular-nums;text-align:center}
+.duel-result{top:48%;left:50%;transform:translate(-50%,-50%);text-align:center;padding:14px;min-width:180px;color:#f1c78b;font-size:18px}.duel-result strong{display:block;margin-bottom:8px}
+@media(max-width:480px){#duel-ui button{padding-inline:5px}.duel-orders{gap:4px}.duel-reinforcements{min-width:0}.duel-group{gap:2px}}
+.hero-actions{display:flex;flex-direction:column;pointer-events:auto;align-items:stretch;gap:4px;padding:4px;box-sizing:border-box;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #80633d;background:#11141dfa;box-shadow:0 0 0 2px #080a10,0 3px 0 #080a10a0;color:#f5dfb7}
+.hero-actions[hidden],#hero-feedback[hidden],#hero-feedback [hidden],.hero-actions [hidden]{display:none}
+ #hero-feedback{display:flex;align-items:center;justify-content:center;gap:6px;max-width:calc(100% - 18px)}
+ #hero-deselect{flex:none;min-height:40px;padding:4px 10px;border:1px solid #a7814d;border-radius:0;background:#21212b;color:#ffdfaa;font:600 12px CinderwatchSC,"PingFang SC","Microsoft YaHei",sans-serif;pointer-events:auto;cursor:pointer}
+ #hero-deselect:hover,#hero-deselect:focus-visible{background:#3b2d25;outline:1px solid #f6c477;outline-offset:-3px}
+.hero-actions button{box-sizing:border-box;display:flex;align-items:center;gap:7px;min-width:0;min-height:54px;padding:4px 8px 4px 4px;border:1px solid #745b3a;border-top:2px solid var(--hero-color,#b88850);border-radius:0;background:#21212b;box-shadow:inset 0 -2px #12121a;cursor:pointer}
+.hero-actions button:hover:not(:disabled){background:#30303a;border-bottom-color:#d1a369}
+.hero-actions button[aria-pressed=true],.hero-actions button:focus-visible{outline:1px solid #f6c477;outline-offset:-3px;background:#3b2d25}
+.hero-actions button:disabled{background:#191b23;border-bottom-color:#4b4338;cursor:default}
+.hero-actions button:disabled .hero-portrait{filter:saturate(.55) brightness(.78)}
+.hero-actions canvas{position:static;display:block;image-rendering:pixelated;pointer-events:none}
+.hero-actions .hero-portrait{width:46px;height:46px;flex:none;box-sizing:border-box;border:1px solid #806747;background:#12151d}
+.hero-actions .hero-card-labels{display:grid;gap:2px;min-width:0;width:66px}
+.hero-actions .hero-pixel{width:var(--glyph-width);max-width:100%;height:1em;font-size:12px}
+.hero-actions .hero-name{font-size:16px}
+.hero-actions .hero-move:not([hidden]){display:grid;place-items:center;padding:3px 5px;min-width:42px}
+.hero-actions .hero-move .hero-name{font-size:13px}
+#hero-status{box-sizing:border-box;max-width:calc(100% - 18px);padding:4px 8px;background:#101218e8;border:1px solid #715631;color:#f5dfb7;font:600 12px/1.25 CinderwatchSC,"PingFang SC","Microsoft YaHei",sans-serif;text-align:center;pointer-events:none}
+ .hero-slot{display:grid;gap:2px;flex:none}
+.hero-actions button[data-hero]{width:100%;color:#f5dfb7;text-align:left;touch-action:pan-y}
+.hero-actions .hero-duel-state{display:block;color:#e6ba71;font-size:12px;white-space:nowrap}
+ .hero-actions button.duel-skill-ready{border-color:#d9aa61}
+ .hero-actions .duel-skill-ready .hero-duel-state{color:#fff0b8}
+#hero-feedback{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+@media(max-width:520px){
+  #hero-dock{width:72px;right:calc(5px + env(safe-area-inset-right,0px))}
+  .hero-actions button[data-hero]{display:grid;justify-items:center;gap:2px;padding:3px;text-align:center}
+  .hero-actions .hero-portrait{width:32px;height:32px}
+  .hero-actions .hero-card-labels{width:100%;justify-items:center}
+  .hero-actions .hero-name{font-size:12px}
+  .hero-actions .hero-skill{display:none}
+}
+
+
+#load{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#e8b04a;font:600 20px/1.5 CinderwatchSC,"PingFang SC","Microsoft YaHei",sans-serif;pointer-events:none}
+#load small{color:#a79e8a;font-weight:400;font-size:13px}
+#safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+html:has(#map-picker[open]),body:has(#map-picker[open]){touch-action:auto}
+dialog .pixel-dialog-readable{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+dialog .pixel-dialog-glyphs{position:static;display:inline-block;max-width:100%;height:1em;vertical-align:middle;image-rendering:pixelated;pointer-events:none}
+#map-warning .pixel-dialog-glyphs+canvas{margin-left:.25em}
+#audio-settings{box-sizing:border-box;width:min(340px,calc(100% - 24px));max-height:calc(100dvh - 24px);margin:auto;overflow:auto;padding:16px;color:#efe4cd;background:#111318;border:1px solid #a17d46;box-shadow:0 0 0 3px #0a0b0e,0 10px 32px #0009;font:600 14px/1.4 CinderwatchSC,"PingFang SC","Microsoft YaHei",sans-serif}
+#audio-settings::backdrop{background:#08090bb3}
+#audio-settings h2{margin:0 0 14px;font-size:16px;color:#f4ca86}
+#audio-settings .volume-control{display:grid;grid-template-columns:3em minmax(0,1fr) 3.2em;gap:8px;align-items:center;min-height:44px}
+#audio-settings input{min-width:0;width:100%;margin:0;height:36px;accent-color:#e6ac60}
+#audio-settings output{text-align:right;font-variant-numeric:tabular-nums;color:#f4ca86}
+#audio-settings footer{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+#audio-settings button{min-height:40px;padding:4px 10px;border:1px solid #816644;color:inherit;background:#26232a;font:inherit;cursor:pointer}
+#audio-settings button[aria-pressed=true]{border-color:#ebb46a;color:#f4ca86}
+html:has(#audio-settings[open]),body:has(#audio-settings[open]){touch-action:auto}
+#map-picker{box-sizing:border-box;width:min(700px,calc(100% - 24px));max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;border:1px solid #a17d46;padding:16px;background:#111318;color:#efe4cd;box-shadow:0 0 0 3px #0a0b0e,0 10px 32px #0009;overflow:auto;overscroll-behavior:contain;font:600 14px/1.4 CinderwatchSC,"PingFang SC","Microsoft YaHei",sans-serif}
+#map-picker::backdrop{background:#08090bb3}
+#map-picker h2{margin:0 0 10px;font-size:20px;color:#f2cc89}
+#map-picker p{margin:10px 0;color:#c7bda9}
+#map-picker fieldset{min-width:0;margin:0;padding:0;border:0}
+#map-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#map-picker .season-options{margin:0 0 10px}
+.season-options legend{padding:0;margin-bottom:5px;color:#c7bda9;font-size:12px}
+.season-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#map-picker .season-row label{display:flex;justify-content:center;align-items:center;gap:7px;min-height:42px;padding:0 5px;color:#efe4cd}
+.season-row label::before{content:'';width:8px;height:8px;flex:none;background:var(--season);box-shadow:0 0 0 1px #ffffff30}
+#map-picker .season-row label:has(input:checked){color:#fff0d1;border-color:var(--season);background:#292920;box-shadow:inset 0 -2px var(--season)}
+.weather-control{display:grid;grid-template-columns:auto minmax(0,1fr) 42px;align-items:center;gap:10px;min-height:44px;margin:0 0 10px;padding:0 8px;border:1px solid #403b32;background:#0b0d14}
+#map-picker .weather-control label{border:0;background:none;white-space:nowrap;cursor:default}
+.weather-control input{width:100%;height:36px;cursor:pointer;touch-action:pan-y}
+.weather-control output{text-align:right;color:#f2cc89;font-variant-numeric:tabular-nums}
+#map-picker .season-row input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#map-picker label{position:relative;display:block;min-width:0;border:1px solid #5d4c35;background:#0b0d14;cursor:pointer}
+#map-picker label:hover{border-color:#a17d46}
+#map-picker label:has(input:checked){border-color:#e8b04a;background:#382d21;box-shadow:inset 0 0 0 1px #e8b04a}
+#map-picker label:has(input:focus-visible){outline:2px solid #ffda93;outline-offset:2px}
+#map-picker .map-preview{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;background:#0b0d14}
+#map-picker .map-caption{position:relative;display:flex;align-items:center;gap:6px;min-height:34px;padding:0 7px;color:#efe4cd;font-size:14px}
+#map-picker input{margin:0;accent-color:#e8b04a;flex:none}
+#map-picker .map-current{position:absolute;right:4px;bottom:100%;padding:1px 4px;background:#101116e8;border:1px solid #8e7148;color:#f2cc89;font-size:11px}
+#map-picker footer{position:sticky;z-index:1;bottom:0;display:flex;justify-content:flex-end;gap:8px;background:#111318;padding-top:5px}
+#map-picker button{min-height:40px;padding:5px 12px;border:1px solid #8e7148;color:inherit;background:#222423;font:inherit;cursor:pointer}
+#map-picker button[type=submit]{background:#543621;color:#ffe0ad}
+#map-picker button:disabled{opacity:.48;cursor:default}
+/* Matte campaign atlas: seasonal ink, a raised sheet on a bottom crease, and a wind overlay. */
+.map-atlas{--atlas-ink:#cc9053;--atlas-wind:.32;--atlas-speed:5s;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:center;margin:0 0 12px;border:1px solid #675544;background:#1b1c1d;padding:7px;box-shadow:inset 0 1px #f2cc8930,2px 3px #0a0b0e}
+.map-atlas-view{perspective:640px;touch-action:pan-y;cursor:grab;min-width:0}
+.map-atlas-view[data-dragging]{cursor:grabbing}
+.map-atlas-tilt{transform:rotateX(var(--atlas-x,0deg)) rotateY(var(--atlas-y,0deg));transition:transform .24s ease-out}
+.map-atlas-view[data-dragging] .map-atlas-tilt{transition:none}
+.map-atlas-sheet{isolation:isolate;position:relative;transform-origin:center bottom;background:#151719;border:1px solid #2b2119;box-shadow:0 1px #c7aa7b,1px 3px #6e5340,2px 5px #08090b;overflow:hidden}
+.map-atlas-sheet img{display:block;width:100%;height:clamp(78px,19vh,156px);object-fit:cover}
+.map-atlas-wind{position:absolute;inset:0;pointer-events:none;opacity:var(--atlas-wind);background:repeating-linear-gradient(164deg,transparent 0 17px,#e2eee470 18px 19px,transparent 20px 40px);background-size:106% 220%;animation:atlas-wind var(--atlas-speed) linear infinite}
+@keyframes atlas-wind{to{background-position:0 100%}}
+.map-atlas-crest{position:absolute;right:8px;top:7px;padding:0 4px;border:1px solid #241f1a;background:var(--atlas-ink);color:#241f1a;font-size:11px;box-shadow:1px 2px #1a1512;transform:rotate(7deg)}
+.map-atlas-note{min-width:0;display:grid;gap:4px;align-content:center;color:#e6dac1;font-size:12px}
+.map-atlas-note strong{color:#f2cc89;font-size:17px;overflow-wrap:anywhere}
+#map-atlas-season{color:var(--atlas-ink)}
+#map-options label{transition:border-color .2s,box-shadow .2s}
+#map-options label:has(input:checked){border-color:var(--atlas-option,#e8b04a);box-shadow:inset 0 0 0 1px var(--atlas-option,#e8b04a),1px 2px #0a0b0e}
+@media(max-width:420px){.map-atlas{gap:8px}.map-atlas-note strong{font-size:14px}}
+@media(max-height:430px){.map-atlas-sheet img{height:64px}.map-atlas{margin-bottom:7px}}
+@media(prefers-reduced-motion:reduce){.map-atlas-wind{animation:none}.map-atlas-tilt{transition:none;transform:none}#map-options label{transition:none}}
+html:has(#custom-hero-editor[open]),body:has(#custom-hero-editor[open]){touch-action:auto}
+#custom-hero-editor{
+  --editor-edge:10px;--editor-inset:14px;
+  --editor-top:calc(var(--editor-edge) + env(safe-area-inset-top,0px));
+  --editor-right:calc(var(--editor-edge) + env(safe-area-inset-right,0px));
+  --editor-bottom:calc(var(--editor-edge) + env(safe-area-inset-bottom,0px));
+  --editor-left:calc(var(--editor-edge) + env(safe-area-inset-left,0px));
+  position:fixed;inset:var(--editor-top) var(--editor-right) var(--editor-bottom) var(--editor-left);
+  box-sizing:border-box;width:min(550px,calc(100% - var(--editor-left) - var(--editor-right)));max-width:none;
+  max-height:none;overflow:hidden;margin:auto;padding:0;border:1px solid #a17d46;background:#111318;color:#efe4cd;
+  box-shadow:0 0 0 3px #0a0b0e,0 8px 24px #0009;font:600 14px/1.35 CinderwatchSC,system-ui,sans-serif;color-scheme:dark
+}
+#custom-hero-editor::backdrop{background:#08090bb3}
+#custom-hero-form{display:flex;flex-direction:column;max-height:calc(100vh - var(--editor-top) - var(--editor-bottom) - 2px);max-height:calc(100dvh - var(--editor-top) - var(--editor-bottom) - 2px))}
+#custom-hero-editor header{display:flex;flex:none;align-items:center;gap:9px;padding:9px var(--editor-inset);border-bottom:1px solid #5d4c35;background:#191a22}
+#custom-hero-editor header canvas{position:static;flex:none;width:42px;height:42px;image-rendering:pixelated;border:1px solid #816644;background:#10121a}
+#custom-hero-editor h2{margin:0;color:#f4ca86;font-size:18px}
+#custom-hero-preview{display:block;margin-top:2px;color:#d4bb90;font-size:12px;font-variant-numeric:tabular-nums}
+#custom-hero-editor .editor-body{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px var(--editor-inset);scrollbar-width:thin;scrollbar-color:#8f6a40 #171820}
+#custom-hero-editor .editor-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px 9px}
+#custom-hero-editor label{grid-column:span 3;display:grid;align-content:start;gap:3px;min-width:0;color:#c7bda9;font-size:12px}
+#custom-hero-editor label.editor-stat{grid-column:span 2}
+#custom-hero-editor :is(input,select,button){box-sizing:border-box;min-width:0;min-height:36px;padding:4px 8px;border:1px solid #816644;border-radius:0;background:#22212a;color:#efe4cd;box-shadow:inset 0 -2px #151620;font:600 14px/1.35 CinderwatchSC,system-ui,sans-serif}
+#custom-hero-editor :is(input,select){width:100%}
+#custom-hero-editor input[type=color]{padding:4px;cursor:pointer}
+#custom-hero-editor select{appearance:none;cursor:pointer;padding-inline-end:27px;background:#22212a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23e8b04a' d='M1 1h10v2H9v2H7v2H5V5H3V3H1z'/%3E%3C/svg%3E") right 8px center/no-repeat}
+#custom-hero-editor option{background:#171923;color:#efe4cd}
+#custom-hero-editor :is(select,button):hover{border-color:#e0ad65}
+@supports (appearance:base-select) and selector(::picker(select)){
+  #custom-hero-editor select,#custom-hero-editor select::picker(select){appearance:base-select}
+  #custom-hero-editor select{background:#22212a;padding-inline-end:8px}
+  #custom-hero-editor select::picker-icon{content:'';width:10px;height:6px;align-self:center;background:#e8b04a;clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%)}
+  #custom-hero-editor select:open::picker-icon{rotate:180deg}
+  #custom-hero-editor select::picker(select){margin-block:3px;padding:2px;border:1px solid #a17d46;border-radius:0;background:#171923;color:#efe4cd;box-shadow:0 0 0 2px #0a0b0e,0 4px 8px #0009}
+  #custom-hero-editor option{min-height:36px;padding:5px 6px;border-block-end:1px solid #433726;gap:5px}
+  #custom-hero-editor option:last-child{border-block-end:none}
+  #custom-hero-editor option:checked{background:#473222;color:#ffe0a8}
+  #custom-hero-editor option:is(:hover,:focus-visible){background:#583d25;color:#ffe0a8;outline-offset:-2px}
+  #custom-hero-editor option::checkmark{color:#e8b04a}
+}
+#custom-hero-editor .editor-body p{color:#c7bda9;margin:8px 0 0;font-size:12px}
+#custom-hero-editor #custom-hero-error{color:#ffb19c}
+#custom-hero-editor footer{display:flex;flex:none;justify-content:flex-end;gap:7px;padding:7px var(--editor-inset);border-top:1px solid #5d4c35;background:#191a22}
+#custom-hero-editor footer button{min-width:70px;cursor:pointer}
+#custom-hero-editor button[type=submit]{background:#543621;color:#ffe0ad}
+@media (min-width:520px){#custom-hero-editor label{grid-column:span 2}}
+@media (max-width:360px){#custom-hero-editor{--editor-inset:9px}#custom-hero-editor .editor-grid{column-gap:6px}}
+@media (pointer:coarse){#custom-hero-editor :is(input,select,button){min-height:40px}#custom-hero-editor input{font-size:16px}}
+@media (max-height:430px){#custom-hero-editor header{padding-block:5px}#custom-hero-editor header canvas{width:36px;height:36px}#custom-hero-editor .editor-body{padding-block:7px}#custom-hero-editor footer{padding-block:4px}}
+.hero-actions .hero-custom-text{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffdfaa;font-size:12px}
+#audio-settings :focus-visible,#map-picker :focus-visible,#custom-hero-editor :focus-visible{outline:2px solid #ffda93;outline-offset:2px}
+@media (max-width:520px){#map-picker{padding:12px}#map-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-height:620px) and (max-width:520px){#map-picker .map-preview{aspect-ratio:2.65/1}#map-picker footer{position:sticky;bottom:0;background:#111318;padding-top:4px}}
+@media (max-height:430px) and (min-width:560px){#map-picker{padding:10px}#map-options{grid-template-columns:repeat(5,minmax(0,1fr))}#map-picker h2{margin-bottom:4px}#map-picker p{margin:6px 0}#map-picker .season-options,#map-picker .weather-control{margin-bottom:7px}}
+@media (max-height:430px) and (max-width:559px){#map-picker .map-preview{aspect-ratio:2.7/1;height: auto}}
+</style>
+<link rel="modulepreload" href="./vendor/three.module.min.js">
+<link rel="modulepreload" href="./game.js">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<div id="hero-dock">
+  <div id="hero-feedback" hidden>
+    <div id="hero-status" role="status" hidden></div>
+    <button id="hero-deselect" type="button" title="取消选中（Esc）" aria-keyshortcuts="Escape" hidden>取消选中</button>
+  </div>
+  <div id="hero-panel" class="hero-actions" role="group" aria-label="武将动作栏" hidden></div>
+</div>
+<dialog id="custom-hero-editor" aria-labelledby="custom-hero-title">
+  <form id="custom-hero-form">
+    <header>
+      <canvas id="custom-hero-portrait" aria-hidden="true"></canvas>
+      <div><h2 id="custom-hero-title" tabindex="-1" autofocus>自创武将</h2><output id="custom-hero-preview" aria-live="polite"></output></div>
+    </header>
+    <div class="editor-body">
+      <div class="editor-grid">
+        <label>武将姓名<input name="heroName" required maxlength="6"></label>
+        <label>技能名称<input name="skill" required maxlength="8"></label>
+        <label>普攻兵种<select name="role"><option value="sword">近战刀兵</option><option value="archer" selected>远程弓手</option></select></label>
+        <label>技能效果<select name="effect"><option value="damage">范围伤害</option><option value="slow" selected>群体减速</option><option value="heal">治疗武将</option></select></label>
+        <label class="editor-stat">作用半径<input name="radius" type="number" min="2" max="5" required></label>
+        <label class="editor-stat">冷却秒数<input name="cooldown" type="number" min="16" max="32" required></label>
+        <label class="editor-stat">效果强度<input name="power" type="number" required></label>
+        <label>装束<select name="outfit"><option value="militia" selected>轻装</option><option value="armored">半身甲</option><option value="heavy">重甲</option></select></label>
+        <label>主色<input name="color" type="color"></label>
+      </div>
+      <p id="custom-hero-help"></p>
+      <p id="custom-hero-error" role="status" hidden></p>
+    </div>
+    <footer><button id="custom-hero-cancel" type="button">取消</button><button type="submit">保存武将</button></footer>
+  </form>
+</dialog>
+<dialog id="audio-settings" aria-labelledby="audio-heading">
+  <h2 id="audio-heading" data-pixel-label>声音设置</h2>
+  <div class="volume-control">
+    <label for="music-volume" data-pixel-label>音乐</label>
+    <input id="music-volume" type="range" min="0" max="100" value="100">
+    <output id="music-value" for="music-volume">100%</output>
+  </div>
+  <div class="volume-control">
+    <label for="effects-volume" data-pixel-label>音效</label>
+    <input id="effects-volume" type="range" min="0" max="100" value="100">
+    <output id="effects-value" for="effects-volume">100%</output>
+  </div>
+  <footer><button type="button" id="audio-mute" aria-pressed="false">全部静音</button><form method="dialog"><button type="submit" data-pixel-label>完成</button></form></footer>
+</dialog>
+<div id="safe"></div>
+<dialog id="map-picker" aria-labelledby="map-heading" aria-describedby="map-warning">
+  <form>
+    <h2 id="map-heading" data-pixel-label>选择地图</h2>
+    <fieldset class="season-options">
+      <legend data-pixel-label>季节</legend>
+      <div class="season-row">
+        <label style="--season:#8ebc79"><input type="radio" name="season" value="spring"><span data-pixel-label>春季</span></label>
+        <label style="--season:#66a649"><input type="radio" name="season" value="summer"><span data-pixel-label>夏季</span></label>
+        <label style="--season:#cc9053"><input type="radio" name="season" value="autumn" checked><span data-pixel-label>秋季</span></label>
+        <label style="--season:#8db7ce"><input type="radio" name="season" value="winter"><span data-pixel-label>冬季</span></label>
+      </div>
+    </fieldset>
+    <div class="weather-control">
+      <label for="map-weather" data-pixel-label>天气随机度</label>
+      <input id="map-weather" type="range" name="weather" min="0" max="100" value="50">
+      <output id="map-weather-value" for="map-weather">50%</output>
+    </div>
+    <div class="map-atlas" id="map-atlas">
+      <div class="map-atlas-view" id="map-atlas-view">
+        <div class="map-atlas-tilt">
+          <div class="map-atlas-sheet" id="map-atlas-sheet">
+            <img id="map-atlas-image" width="448" height="224" alt="" draggable="false">
+            <div class="map-atlas-wind" aria-hidden="true"></div>
+            <span class="map-atlas-crest" aria-hidden="true">◆</span>
+          </div>
+        </div>
+      </div>
+      <div class="map-atlas-note" aria-live="polite" aria-atomic="true">
+        <strong id="map-atlas-name"></strong>
+        <span id="map-atlas-season"></span>
+        <span id="map-atlas-objective"></span>
+      </div>
+    </div>
+    <fieldset id="map-options" aria-label="地图列表"></fieldset>
+    <p id="map-warning" data-pixel-label><span>确认后将结束本局，</span><span>从所选地图的第一波开始。</span></p>
+    <footer><button type="button" id="map-cancel" data-pixel-label>取消</button><button type="submit" data-pixel-label>开始新局</button></footer>
+  </form>
+</dialog>
+<div id="load">余烬守望-绍宋<br><small>正在点亮信标…</small></div>
+<script type="module">
+try {
+  globalThis.THREE = await import('./vendor/three.module.min.js');
+  await import('./game.js');
+} catch (error) {
+  console.error(error);
+  const tip = document.querySelector('#load small');
+  if (tip) tip.textContent = '游戏资源加载失败，请刷新重试。';
+}
+</script>
+</body>
+</html>

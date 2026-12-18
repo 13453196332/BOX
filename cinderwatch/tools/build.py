@@ -28,7 +28,7 @@ def three_classic():
     return out
 
 
-def game():
+def game(inline_thumbnails=True):
     parts = []
     for path in sorted(glob.glob(os.path.join(ROOT, 'src', '*.js'))):
         parts.append(open(path, encoding='utf-8').read())
@@ -36,8 +36,11 @@ def game():
     thumbnails = {}
     for path in sorted(glob.glob(os.path.join(ROOT, 'media', 'map-thumbnails', '*.webp'))):
         key = os.path.splitext(os.path.basename(path))[0]
-        with open(path, 'rb') as image:
-            thumbnails[key] = 'data:image/webp;base64,' + base64.b64encode(image.read()).decode('ascii')
+        if inline_thumbnails:
+            with open(path, 'rb') as image:
+                thumbnails[key] = 'data:image/webp;base64,' + base64.b64encode(image.read()).decode('ascii')
+        else:
+            thumbnails[key] = 'media/map-thumbnails/' + os.path.basename(path)
     code = code.replace('/*__MAP_THUMBNAILS__*/ {}', json.dumps(thumbnails))
     assert '</script' not in code
     return code
@@ -58,6 +61,28 @@ def main():
         with open(out, 'w', encoding='utf-8') as f:
             f.write(html)
     print('已构建 %d 字节 → %s' % (len(html.encode('utf-8')), ', '.join(outs)))
+
+    # The hosted page keeps boot assets independently cacheable and loads map images on demand.
+    online_game = game(inline_thumbnails=False)
+    online_entry = '''<script type="module">
+try {
+  globalThis.THREE = await import('./vendor/three.module.min.js');
+  await import('./game.js');
+} catch (error) {
+  console.error(error);
+  const tip = document.querySelector('#load small');
+  if (tip) tip.textContent = '游戏资源加载失败，请刷新重试。';
+}
+</script>'''
+    online = (shell.replace('</head>', '<link rel="modulepreload" href="./vendor/three.module.min.js">\n'
+                                         '<link rel="modulepreload" href="./game.js">\n</head>')
+                   .replace('data:font/woff2;base64,/*__CJK_FONT__*/', './vendor/noto-sans-sc-600-subset.woff2')
+                   .replace('__FONT_LICENSE__', '\nNoto Sans SC\n' + license_text + '\n')
+                   .replace('<script>/*__THREE__*/</script>\n<script>/*__GAME__*/</script>', online_entry))
+    for name, value in [('play.html', online), ('game.js', online_game)]:
+        with open(os.path.join(ROOT, name), 'w', encoding='utf-8') as f:
+            f.write(value)
+        print('已构建 %d 字节 → %s' % (len(value.encode('utf-8')), name))
 
 
 if __name__ == '__main__':
